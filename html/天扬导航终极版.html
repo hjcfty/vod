@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=5.0,user-scalable=yes">
+    <title>天扬导航</title>
+    <script>
+        /* ============================================================
+           导航配置：改网址、改标题、改搜索，只改这里，别往下翻
+           version：改了下面 links 里的网址/标题后，把 version +1，
+                    否则老用户手机里存的旧数据会盖住你的新默认；
+                    注意：+1 会清空用户自己加的链接和置顶，请权衡
+           ============================================================ */
+        var NAV_CONFIG = {
+            version: 'v10',
+            title: '天扬导航',
+            searchEngine: 'https://www.baidu.com/s?wd=',
+            links:[
+                {
+                    "u": "http://cfty.de5.net/html/天扬音乐.html",
+                    "t": "天扬音乐"
+                },
+                {
+                    "u": "http://cfty.de5.net/html/天扬聚合搜完美版.html",
+                    "t": "天扬聚合盘搜"
+                },
+                {
+                    "u": "http://cfty.de5.net/html/天扬游戏.html",
+                    "t": "天扬游戏"
+                },
+                {
+                    "u": "http://cfty.de5.net/html/天扬解密.html",
+                    "t": "天扬编码解密"
+                },
+                {
+                    "u": "https://vvee.ccwu.cc/",
+                    "t": "ECLIPSE"
+                },
+                {
+                    "u": "https://nostr.aws.dpdns.org/",
+                    "t": "nostr（筛选）"
+                },
+                {
+                    "u": "https://nostrtv.aws.dpdns.org/",
+                    "t": "Nostr TV"
+                },
+                {
+                    "u": "https://noir-cmp.pages.dev/",
+                    "t": "nostr"
+                },
+                {
+                    "u": "https://live-a3r.pages.dev/",
+                    "t": "直播聚合"
+                },
+                {
+                    "u": "https://wo.vivas.cc.cd",
+                    "t": "玩偶聚合"
+                },
+                {
+                    "u": "https://pomo.920410.xyz/",
+                    "t": "Pomo"
+                },
+                {
+                    "u": "https://cyber.920410.xyz/",
+                    "t": "赛博"
+                },
+                {
+                    "u": "https://pl-d8z.pages.dev/",
+                    "t": "盘链"
+                },
+                {
+                    "u": "https://q-16a.pages.dev/",
+                    "t": "QQ音乐"
+                },
+                {
+                    "u": "https://am-4u2.pages.dev/",
+                    "t": "Apple Music"
+                },
+                {
+                    "u": "https://ts-agk.pages.dev/",
+                    "t": "听书"
+                },
+                {
+                    "u": "https://bili-1k4.pages.dev/",
+                    "t": "B站"
+                },
+                {
+                    "u": "https://yt-cas.pages.dev/",
+                    "t": "油管"
+                }
+            ]
+        };
+        try {
+            var _t = localStorage.getItem('nav_theme');
+            if (_t && _t !== 'blue')
+                document.documentElement.setAttribute('data-theme', _t);
+        } catch (e) {}
+    </script>
+    <style>
+        :root {
+            --columns: 3;
+            --gap: 14px;
+            --body-padding: 16px;
+            --card-radius: 16px;
+
+          /* 政务深蓝（默认主题） */
+          --bg-1: #F2F4F7;
+            --bg-grad-1: #E8EEF5;
+            --bg-grad-2: #E2E8F0;
+            --card-bg: #FFFFFF;
+            --card-bg-hover: #F0F5FF;
+            --card-border: #E2E8F0;
+            --card-border-hover: rgba(11,79,156,0.4);
+            --text-main: #1A1A1A;
+            --text-sub: #5A6B7F;
+            --text-dim: #8A97A5;
+            --accent: #0B4F9C;
+            --accent-2: #083A73;
+            --accent-soft: rgba(11,79,156,0.08);
+            --accent-glow: rgba(11,79,156,0.15);
+            --success: #1E9E6A;
+            --danger: #D64545;
+            --pin-color: #D97706;
+            --pin-soft: rgba(217,119,6,0.12);
+            --topbar-bg: #FFFFFF;
+            --topbar-shadow: 0 4px 20px rgba(11,79,156,0.08);
+            --card-shadow: 0 16px 40px rgba(11,79,156,0.14);
+            --pin-border: rgba(217,119,6,0.45);
+            --pin-ring: rgba(217,119,6,0.12);
+            --pin-shadow: 0 8px 24px rgba(11,79,156,0.10);
+            --pin-border-hover: rgba(217,119,6,0.6);
+            --pin-ring-hover: rgba(217,119,6,0.25);
+            --pin-glow-hover: rgba(217,119,6,0.15);
+            --pin-badge-shadow: 0 2px 4px rgba(217,119,6,0.4);
+            --pin-is-shadow: 0 0 8px rgba(217,119,6,0.2);
+            --pin-btn-bg: #F2F4F7;
+            --pin-btn-border: #E2E8F0;
+            --delete-shadow: 0 2px 10px rgba(214,69,69,0.35);
+            --delete-shadow-hover: 0 4px 16px rgba(214,69,69,0.55);
+            --modal-bg-1: #FFFFFF;
+            --modal-bg-2: #F2F4F7;
+            --modal-shadow: 0 32px 64px rgba(11,79,156,0.18);
+            --modal-ring: rgba(11,79,156,0.06);
+            --input-bg: #F2F4F7;
+            --input-focus-bg: rgba(11,79,156,0.06);
+            --btn-cancel-bg: #F2F4F7;
+            --btn-cancel-hover-bg: #E8EEF5;
+            --toast-bg: #FFFFFF;
+            --toast-border: rgba(30,158,106,0.35);
+            --toast-shadow: 0 12px 32px rgba(11,79,156,0.15), 0 0 24px rgba(30,158,106,0.12);
+            --scrollbar: rgba(11,79,156,0.25);
+            --scrollbar-hover: rgba(11,79,156,0.45);
+
+            --title-size: 16px;
+            --btn-font-size: 13px;
+            --input-font-size: 14px;
+            --pin-text-size: 11px;
+
+            --topbar-h: 110px;
+        }
+
+        /* 深夜藏青 */
+        html[data-theme="dark"] {
+            --bg-1: #0E1626;
+            --bg-grad-1: #16213A;
+            --bg-grad-2: #0A0F1E;
+            --card-bg: rgba(255,255,255,0.04);
+            --card-bg-hover: rgba(255,255,255,0.08);
+            --card-border: rgba(255,255,255,0.08);
+            --card-border-hover: rgba(47,125,225,0.4);
+            --text-main: #E6EDF3;
+            --text-sub: #94A3B8;
+            --text-dim: #64748B;
+            --accent: #2F7DE1;
+            --accent-2: #1D6FE5;
+            --accent-soft: rgba(47,125,225,0.15);
+            --accent-glow: rgba(47,125,225,0.25);
+            --success: #6EE7B7;
+            --danger: #F87171;
+            --pin-color: #FBBF24;
+            --pin-soft: rgba(251,191,36,0.15);
+            --topbar-bg: #131E33;
+            --topbar-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            --card-shadow: 0 16px 40px rgba(0,0,0,0.45);
+            --pin-border: rgba(251,191,36,0.4);
+            --pin-ring: rgba(251,191,36,0.15);
+            --pin-shadow: 0 8px 24px rgba(0,0,0,0.35);
+            --pin-border-hover: rgba(251,191,36,0.6);
+            --pin-ring-hover: rgba(251,191,36,0.25);
+            --pin-glow-hover: rgba(251,191,36,0.15);
+            --pin-badge-shadow: 0 2px 4px rgba(251,191,36,0.5);
+            --pin-is-shadow: 0 0 8px rgba(251,191,36,0.2);
+            --pin-btn-bg: rgba(255,255,255,0.06);
+            --pin-btn-border: rgba(255,255,255,0.08);
+            --delete-shadow: 0 2px 10px rgba(248,113,113,0.45);
+            --delete-shadow-hover: 0 4px 16px rgba(248,113,113,0.7);
+            --modal-bg-1: #1A2436;
+            --modal-bg-2: #121A2A;
+            --modal-shadow: 0 32px 64px rgba(0,0,0,0.6);
+            --modal-ring: rgba(255,255,255,0.03);
+            --input-bg: rgba(0,0,0,0.25);
+            --input-focus-bg: rgba(47,125,225,0.08);
+            --btn-cancel-bg: rgba(255,255,255,0.06);
+            --btn-cancel-hover-bg: rgba(255,255,255,0.1);
+            --toast-bg: rgba(30,34,43,0.95);
+            --toast-border: rgba(110,231,183,0.3);
+            --toast-shadow: 0 12px 32px rgba(0,0,0,0.5), 0 0 24px rgba(110,231,183,0.15);
+            --scrollbar: rgba(47,125,225,0.25);
+            --scrollbar-hover: rgba(47,125,225,0.45);
+        }
+
+        /* 网易红白 */
+        html[data-theme="red"] {
+            --bg-1: #F7F7F7;
+            --bg-grad-1: #FFFFFF;
+            --bg-grad-2: #F0F0F0;
+            --card-bg: #FFFFFF;
+            --card-bg-hover: #FFF5F5;
+            --card-border: #EDEDED;
+            --card-border-hover: rgba(194,12,12,0.4);
+            --text-main: #333333;
+            --text-sub: #666666;
+            --text-dim: #999999;
+            --accent: #C20C0C;
+            --accent-2: #9E0A0A;
+            --accent-soft: rgba(194,12,12,0.08);
+            --accent-glow: rgba(194,12,12,0.15);
+            --topbar-bg: #FFFFFF;
+            --topbar-shadow: 0 4px 20px rgba(194,12,12,0.08);
+            --card-shadow: 0 16px 40px rgba(194,12,12,0.12);
+            --pin-shadow: 0 8px 24px rgba(194,12,12,0.10);
+            --pin-btn-bg: #F7F7F7;
+            --pin-btn-border: #EDEDED;
+            --modal-bg-1: #FFFFFF;
+            --modal-bg-2: #F7F7F7;
+            --modal-shadow: 0 32px 64px rgba(194,12,12,0.16);
+            --modal-ring: rgba(194,12,12,0.06);
+            --input-bg: #F7F7F7;
+            --input-focus-bg: rgba(194,12,12,0.06);
+            --btn-cancel-bg: #F7F7F7;
+            --btn-cancel-hover-bg: #EFEFEF;
+            --toast-bg: #FFFFFF;
+            --toast-shadow: 0 12px 32px rgba(194,12,12,0.14), 0 0 24px rgba(30,158,106,0.12);
+            --scrollbar: rgba(194,12,12,0.25);
+            --scrollbar-hover: rgba(194,12,12,0.45);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: radial-gradient(ellipse at 20% 0%, var(--bg-grad-1) 0%, var(--bg-1) 45%, var(--bg-grad-2) 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: var(--text-main);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* ===== 顶部固定区 ===== */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 14px var(--body-padding) 16px;
+            background: var(--topbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            box-shadow: var(--topbar-shadow);
+            transform: translateY(0);
+            transition: transform 0.32s cubic-bezier(.4, 0, .2, 1);
+            will-change: transform;
+        }
+        .top-bar.hidden {
+            transform: translateY(-105%);
+        }
+        .top-bar-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .top-title-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .top-title {
+            position: relative;
+            display: inline-block;
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            line-height: 1.2;
+            color: var(--accent);
+            padding-bottom: 10px;
+            text-indent: 6px;
+        }
+        .top-title::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: 0;
+            transform: translateX(-50%);
+            width: 52px;
+            height: 3px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .search-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .search-box {
+            flex: 1;
+            min-width: 0;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 11px 18px;
+            border-radius: 25px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-main);
+            font-size: var(--input-font-size);
+            outline: none;
+            transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+            -webkit-appearance: none;
+        }
+        .search-box input::placeholder {
+            color: var(--text-dim);
+        }
+        .search-box input:focus {
+            border-color: var(--accent);
+            background: var(--input-focus-bg);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+
+        /* 三个按钮并排 */
+        .action-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .action-row .action-btn {
+            flex: 1;
+            min-width: 0;
+            justify-content: center;
+            padding: 10px 6px;
+        }
+
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-sub);
+            cursor: pointer;
+            font-size: var(--btn-font-size);
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.22s;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+        .action-btn:hover {
+            color: var(--accent);
+            border-color: var(--card-border-hover);
+            background: var(--accent-soft);
+            transform: translateY(-1px);
+        }
+        .action-btn:active {
+            transform: scale(0.97);
+        }
+        .action-btn.active {
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            border-color: transparent;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        /* ===== 主内容区 ===== */
+        .wrap {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: var(--body-padding);
+            padding-top: calc(var(--topbar-h) + 24px);
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(var(--columns), 1fr);
+            gap: var(--gap);
+            padding-bottom: 80px;
+        }
+
+        /* ===== 空状态 ===== */
+        .empty-state {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+            color: var(--text-dim);
+            user-select: none;
+        }
+        .empty-state .empty-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+            filter: grayscale(0.3);
+        }
+        .empty-state .empty-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        .empty-state .empty-hint {
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.6;
+            max-width: 320px;
+        }
+        .empty-state .empty-hint strong {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* ===== 卡片 ===== */
+        .site-card {
+            position: relative;
+            border-radius: var(--card-radius);
+            overflow: hidden;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: transform 0.28s cubic-bezier(.2, .8, .2, 1), box-shadow 0.28s, border-color 0.28s, background 0.28s;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            min-height: 88px;
+            padding: 16px 14px 14px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .site-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--card-stripe, linear-gradient(90deg, var(--accent), var(--accent-2)));
+            opacity: 0.85;
+            transition: height 0.25s, opacity 0.25s;
+        }
+        .site-card:hover::before {
+            height: 5px;
+            opacity: 1;
+        }
+        .site-card:hover {
+            transform: translateY(-4px);
+            background: var(--card-bg-hover);
+            border-color: var(--card-border-hover);
+            box-shadow: var(--card-shadow), 0 0 0 1px var(--accent-soft), 0 0 32px var(--accent-glow);
+        }
+        .site-card:active {
+            transform: scale(0.97);
+        }
+
+        .site-card.pinned {
+            border-color: var(--pin-border);
+            box-shadow: 0 0 0 1px var(--pin-ring), var(--pin-shadow);
+        }
+        .site-card.pinned:hover {
+            border-color: var(--pin-border-hover);
+            box-shadow: var(--card-shadow), 0 0 0 1px var(--pin-ring-hover), 0 0 32px var(--pin-glow-hover);
+        }
+
+        .card-pin-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 12px;
+            line-height: 1;
+            z-index: 9;
+            pointer-events: none;
+            display: none;
+            filter: drop-shadow(var(--pin-badge-shadow));
+        }
+        .site-card.pinned .card-pin-badge {
+            display: block;
+        }
+
+        .card-title {
+            font-size: var(--title-size);
+            font-weight: 700;
+            color: var(--text-main);
+            line-height: 1.3;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            letter-spacing: 0.3px;
+            transition: color 0.25s;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 0;
+        }
+        .site-card:hover .card-title {
+            color: var(--accent);
+        }
+        .card-title .highlight {
+            color: var(--accent);
+            font-weight: 800;
+            background: var(--accent-soft);
+            border-radius: 4px;
+            padding: 0 3px;
+        }
+
+        .card-foot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .card-pin {
+            display: none;
+            flex-shrink: 0;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: var(--pin-text-size);
+            font-weight: 600;
+            line-height: 1.4;
+            letter-spacing: 0.5px;
+            background: var(--pin-btn-bg);
+            color: var(--text-sub);
+            border: 1px solid var(--pin-btn-border);
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-pin:hover {
+            background: var(--pin-soft);
+            color: var(--pin-color);
+            border-color: var(--pin-border);
+            transform: translateY(-1px);
+        }
+        .card-pin:active {
+            transform: scale(0.95);
+        }
+
+        .card-pin.is-pinned {
+            background: var(--pin-soft);
+            color: var(--pin-color);
+            border-color: var(--pin-border);
+            box-shadow: var(--pin-is-shadow);
+        }
+
+        .edit-mode .card-pin {
+            display: inline-block;
+        }
+        .edit-mode .site-card.pinned .card-pin-badge {
+            display: none;
+        }
+
+        .card-delete {
+            display: none;
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--danger);
+            color: #fff;
+            font-size: 13px;
+            line-height: 22px;
+            text-align: center;
+            cursor: pointer;
+            z-index: 10;
+            border: none;
+            font-weight: bold;
+            transition: transform 0.15s, box-shadow 0.2s;
+            box-shadow: var(--delete-shadow);
+        }
+        .card-delete:hover {
+            transform: scale(1.15);
+            box-shadow: var(--delete-shadow-hover);
+        }
+        .edit-mode .card-delete {
+            display: block;
+        }
+
+        /* 模态框 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 12, 16, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal {
+            background: linear-gradient(160deg, var(--modal-bg-1), var(--modal-bg-2));
+            border-radius: 20px;
+            padding: 26px;
+            width: 100%;
+            max-width: 420px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--modal-shadow), 0 0 0 1px var(--modal-ring);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal h3 {
+            color: var(--text-main);
+            margin-bottom: 18px;
+            font-weight: 700;
+            font-size: 17px;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .modal h3::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            border-radius: 2px;
+            background: linear-gradient(180deg, var(--accent), var(--accent-2));
+        }
+        .modal input, .modal textarea {
+            width: 100%;
+            padding: 11px 15px;
+            border-radius: 11px;
+            border: 1px solid var(--card-border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-size: 14px;
+            margin-bottom: 12px;
+            outline: none;
+            transition: border-color 0.22s, box-shadow 0.22s, background 0.22s;
+            -webkit-appearance: none;
+        }
+        .modal input::placeholder, .modal textarea::placeholder {
+            color: var(--text-dim);
+        }
+        .modal input:focus, .modal textarea:focus {
+            border-color: var(--accent);
+            background: var(--input-focus-bg);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+        .modal textarea {
+            min-height: 80px;
+            resize: vertical;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .import-hint {
+            color: var(--text-dim);
+            font-size: 11px;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .modal-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+        .btn {
+            padding: 9px 20px;
+            border-radius: 11px;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.22s;
+        }
+        .btn-cancel {
+            background: var(--btn-cancel-bg);
+            color: var(--text-sub);
+            border: 1px solid var(--card-border);
+        }
+        .btn-cancel:hover {
+            background: var(--btn-cancel-hover-bg);
+            color: var(--text-main);
+        }
+        .btn-save {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #fff;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+        .btn-save:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px var(--accent-glow);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--toast-bg);
+            color: var(--success);
+            border: 1px solid var(--toast-border);
+            padding: 11px 26px;
+            border-radius: 14px;
+            font-size: 14px;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+            white-space: nowrap;
+            max-width: 90vw;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            font-weight: 600;
+            box-shadow: var(--toast-shadow);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .back-top {
+            display: none;
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--accent);
+            font-size: 18px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            transition: all 0.28s;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            font-weight: bold;
+        }
+        .back-top:hover {
+            background: var(--accent-soft);
+            border-color: var(--card-border-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px var(--accent-glow);
+        }
+        .back-top.show {
+            display: flex;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--scrollbar);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--scrollbar-hover);
+        }
+
+        ::selection {
+            background: var(--accent-glow);
+            color: var(--text-main);
+        }
+
+        /* 响应式 */
+        @media screen and (max-width:900px) and (min-width:601px) {
+            :root {
+                --columns: 3;
+                --gap: 12px;
+                --body-padding: 14px;
+                --title-size: 15px;
+            }
+            .top-title {
+                font-size: 24px;
+                letter-spacing: 5px;
+            }
+        }
+        @media screen and (max-width:600px) {
+            :root {
+                --columns: 2;
+                --gap: 10px;
+                --body-padding: 10px;
+                --card-radius: 14px;
+                --btn-font-size: 12px;
+                --input-font-size: 13px;
+                --title-size: 14px;
+                --pin-text-size: 10px;
+            }
+            .top-bar {
+                padding: 12px var(--body-padding) 14px;
+            }
+            .top-bar-inner {
+                gap: 12px;
+            }
+            .top-title {
+                font-size: 22px;
+                letter-spacing: 5px;
+                padding-bottom: 8px;
+            }
+            .top-title::after {
+                width: 44px;
+                height: 3px;
+            }
+            .action-row {
+                gap: 5px;
+            }
+            .action-btn {
+                padding: 9px 4px;
+                min-height: 38px;
+            }
+            .search-box input {
+                padding: 10px 16px;
+            }
+            .site-card {
+                min-height: 72px;
+                padding: 14px 12px 12px;
+            }
+            .toast {
+                bottom: 80px;
+                padding: 9px 18px;
+                font-size: 12px;
+            }
+            .modal {
+                padding: 22px 18px;
+                border-radius: 16px;
+                max-width: 92vw;
+            }
+            .back-top {
+                bottom: 16px;
+                right: 16px;
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+            }
+        }
+        @media screen and (max-width:380px) {
+            :root {
+                --columns: 2;
+                --gap: 8px;
+                --body-padding: 8px;
+                --title-size: 13px;
+                --card-radius: 12px;
+                --btn-font-size: 11px;
+                --pin-text-size: 9px;
+            }
+            .top-title {
+                font-size: 20px;
+                letter-spacing: 4px;
+                padding-bottom: 7px;
+            }
+            .top-title::after {
+                width: 38px;
+                height: 2px;
+            }
+            .action-row {
+                gap: 4px;
+            }
+            .action-btn {
+                padding: 8px 3px;
+                letter-spacing: 0;
+            }
+            .search-box input {
+                padding: 9px 14px;
+            }
+            .site-card {
+                min-height: 64px;
+                padding: 12px 10px 10px;
+            }
+        }
+        @media screen and (min-width:1200px) {
+            :root {
+                --gap: 18px;
+                --body-padding: 24px;
+                --card-radius: 18px;
+                --title-size: 17px;
+            }
+            .top-title {
+                font-size: 30px;
+                letter-spacing: 8px;
+                padding-bottom: 12px;
+            }
+            .top-title::after {
+                width: 60px;
+                height: 4px;
+            }
+        }
+        @media screen and (min-width:1600px) {
+            :root {
+                --columns: 4;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar" id="topBar">
+        <div class="top-bar-inner">
+            <div class="top-title-wrap">
+                <div class="top-title">天扬导航</div>
+            </div>
+            <div class="search-row">
+                <div class="search-box"> <input type="text" id="searchInput" placeholder="🔍 搜索网站..." inputmode="search" autocomplete="off">
+                </div>
+            </div>
+            <div class="action-row"> <button class="action-btn" id="editBtn" onclick="toggleEdit()">编辑</button> <button class="action-btn" onclick="openImportModal()">导入</button> <button class="action-btn" onclick="openAddModal()">添加链接</button> <button class="action-btn" id="themeBtn" onclick="cycleTheme()">🎨 深蓝</button>
+            </div>
+        </div>
+    </div>
+    <div class="wrap">
+        <div class="card-grid" id="cardGrid"></div>
+    </div>
+    <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="回到顶部">↑</button>
+    <div class="modal-overlay" id="addModal">
+        <div class="modal">
+            <h3>添加链接</h3> <input id="addTitle" placeholder="网站名称" autocomplete="off"> <input id="addUrl" placeholder="网址 (https://...)" inputmode="url" autocomplete="off">
+            <div class="modal-btns"> <button class="btn btn-cancel" onclick="closeModal('addModal')">取消</button> <button class="btn btn-save" onclick="saveLink()">保存</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="importModal">
+        <div class="modal">
+            <h3>导入书签</h3>
+            <p class="import-hint">支持 Netscape 书签 HTML 文件或将链接粘贴到下方文本框</p> <input type="file" id="bookmarkFile" accept=".html,.htm" style="padding:8px;"> <textarea id="bookmarkText" placeholder="或直接粘贴书签HTML内容 / 每行一个URL"></textarea>
+            <div class="modal-btns"> <button class="btn btn-cancel" onclick="closeModal('importModal')">取消</button> <button class="btn btn-save" onclick="doImport()">导入</button>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        /* 默认导航见文件顶部 NAV_CONFIG */
+
+        var LINKS = [];
+        var isEditMode = false;
+
+        function extractDomain(url) {
+            try {
+                return new URL(url).hostname.replace(/^www\./, '');
+            } catch (e) {
+                return url.replace(/https?:\/\/(www\.)?/, '').split('/')[0];
+            }
+        }
+        function escapeHtml(s) {
+            var d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        function domainHue(addr) {
+            var h = 0;
+            for (var i = 0; i < addr.length; i++) {
+                h = (h * 31 + addr.charCodeAt(i)) % 360;
+            }
+            return h;
+        }
+        function buildStripe(link) {
+            var hue = domainHue(link.u || '');
+            var h2 = (hue + 45) % 360;
+            return 'linear-gradient(90deg, hsl(' + hue + ',70%,65%), hsl(' + h2 + ',70%,60%))';
+        }
+
+        function getSortedIndices() {
+            var pinned = [];
+            var normal = [];
+            LINKS.forEach(function (link, i) {
+                if (link.pinned)
+                    pinned.push(i);
+                else
+                    normal.push(i);
+            });
+            return pinned.concat(normal);
+        }
+
+        function renderAll() {
+            var grid = document.getElementById('cardGrid');
+            var html = '';
+
+            if (LINKS.length === 0) {
+                html = '<div class="empty-state">' + '<div class="empty-icon">📚</div>' + '<div class="empty-title">还没有添加任何网站</div>' + '<div class="empty-hint">点击上方 <strong>添加链接</strong> 手动添加，<br>或点 <strong>导入</strong> 从书签文件批量导入。</div>' + '</div>';
+                grid.innerHTML = html;
+                applyEditMode();
+                applySearch();
+                return;
+            }
+
+            var order = getSortedIndices();
+
+            order.forEach(
+                function (idx) {
+                    var link = LINKS[idx];
+                    var pinClass = link.pinned ? ' pinned' : '';
+                    var stripe = buildStripe(link);
+
+                    html += '<a class="site-card' + pinClass + '" ' + 'href="' + escapeHtml(link.u) + '" target="_blank" rel="noopener" ' + 'data-idx="' + idx + '" ' + 'style="--card-stripe:' + stripe + '">';
+
+                    html += '<span class="card-delete" onclick="event.preventDefault();event.stopPropagation();deleteLink(' + idx + ')">×</span>';
+
+                    html += '<span class="card-pin-badge">📌</span>';
+
+                    html += '<div class="card-title">' + escapeHtml(link.t) + '</div>';
+
+                    html += '<div class="card-foot">';
+                    var pinText = link.pinned ? '已置顶' : '置顶';
+                    var pinActive = link.pinned ? ' is-pinned' : '';
+                    html += '<span class="card-pin' + pinActive + '" onclick="event.preventDefault();event.stopPropagation();togglePin(' + idx + ')">' + pinText + '</span>';
+                    html += '</div>';
+
+                    html += '</a>';
+                }
+            );
+
+            grid.innerHTML = html;
+            applyEditMode();
+            applySearch();
+        }
+
+        function toggleEdit() {
+            isEditMode = !isEditMode;
+            var btn = document.getElementById('editBtn');
+            if (isEditMode) {
+                btn.textContent = '完成';
+                btn.classList.add('active');
+            } else {
+                btn.textContent = '编辑';
+                btn.classList.remove('active');
+            }
+            applyEditMode();
+        }
+        function applyEditMode() {
+            document.querySelectorAll('.site-card[data-idx]').forEach(
+                function (c) {
+                    if (isEditMode)
+                        c.classList.add('edit-mode');
+                    else
+                        c.classList.remove('edit-mode');
+                }
+            );
+        }
+
+        function togglePin(i) {
+            if (!isEditMode)
+                return;
+            LINKS[i].pinned = !LINKS[i].pinned;
+            renderAll();
+            saveData();
+            showToast(LINKS[i].pinned ? '已置顶: ' + LINKS[i].t : '已取消置顶: ' + LINKS[i].t);
+        }
+
+        function deleteLink(i) {
+            if (!isEditMode)
+                return;
+            var link = LINKS[i];
+            if (confirm('确定删除「' + link.t + '」？')) {
+                LINKS.splice(i, 1);
+                renderAll();
+                saveData();
+                showToast('已删除: ' + link.t);
+            }
+        }
+
+        function openAddModal() {
+            document.getElementById('addTitle').value = '';
+            document.getElementById('addUrl').value = '';
+            document.getElementById('addModal').classList.add('show');
+        }
+        function saveLink() {
+            var title = document.getElementById('addTitle').value.trim();
+            var url = document.getElementById('addUrl').value.trim();
+            if (!title || !url) {
+                showToast('请填写完整信息');
+                return;
+            }
+            if (!/^https?:\/\//.test(url))
+                url = 'https://' + url;
+            LINKS.push({
+                t: title,
+                u: url,
+                pinned: false
+            });
+            closeModal('addModal');
+            renderAll();
+            saveData();
+            showToast('已添加: ' + title);
+        }
+
+        function applySearch() {
+            var kw = document.getElementById('searchInput').value.trim().toLowerCase();
+            document.querySelectorAll('.site-card[data-idx]').forEach(
+                function (card) {
+                    if (!kw) {
+                        card.style.display = '';
+                        var t = card.querySelector('.card-title');
+                        if (t)
+                            t.innerHTML = escapeHtml(t.textContent);
+                        return;
+                    }
+                    var titleEl = card.querySelector('.card-title');
+                    var title = titleEl ? titleEl.textContent.toLowerCase() : '';
+                    var match = title.indexOf(kw) >= 0;
+                    card.style.display = match ? '' : 'none';
+                    if (match && titleEl)
+                        highlightKeyword(titleEl, kw);
+                }
+            );
+        }
+        function highlightKeyword(el, kw) {
+            var text = el.textContent,
+            lower = text.toLowerCase();
+            var idx = lower.indexOf(kw);
+            if (idx < 0)
+                return;
+            el.innerHTML = escapeHtml(text.substring(0, idx)) + '<span class="highlight">' + escapeHtml(text.substring(idx, idx + kw.length)) + '</span>' + escapeHtml(text.substring(idx + kw.length));
+        }
+
+        var searchTimer;
+        document.getElementById('searchInput').addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(applySearch, 150);
+        });
+        document.getElementById('searchInput').addEventListener(
+            'keydown',
+            function (e) {
+                if (e.key === 'Enter') {
+                    var v = this.value.trim();
+                    if (v)
+                        window.open(NAV_CONFIG.searchEngine + encodeURIComponent(v), '_blank');
+                }
+            }
+        );
+
+        function openImportModal() {
+            document.getElementById('bookmarkFile').value = '';
+            document.getElementById('bookmarkText').value = '';
+            document.getElementById('importModal').classList.add('show');
+        }
+        function doImport() {
+            var fileInput = document.getElementById('bookmarkFile');
+            var textInput = document.getElementById('bookmarkText').value.trim();
+            if (fileInput.files.length > 0) {
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    parseAndImport(e.target.result);
+                };
+                reader.readAsText(fileInput.files[0]);
+            } else
+                if (textInput) {
+                    parseAndImport(textInput);
+                } else {
+                    showToast('请选择文件或粘贴内容');
+                }
+        }
+        function parseAndImport(html) {
+            var parser = new DOMParser();
+            var doc = parser.parseFromString(html, 'text/html');
+            var imported = 0;
+            var urls = [];
+            LINKS.forEach(function (l) {
+                urls.push(l.u);
+            });
+
+            doc.querySelectorAll('DT > A, DT > H3 + DL > DT > A').forEach(
+                function (a) {
+                    var url = a.getAttribute('HREF');
+                    var title = a.textContent.trim();
+                    if (url && title && /^https?:\/\//.test(url) && urls.indexOf(url) < 0) {
+                        LINKS.push({
+                            t: title,
+                            u: url,
+                            pinned: false
+                        });
+                        urls.push(url);
+                        imported++;
+                    }
+                }
+            );
+            if (imported > 0) {
+                closeModal('importModal');
+                renderAll();
+                saveData();
+                showToast('导入成功: ' + imported + ' 项');
+                return;
+            }
+            html.split('\n').forEach(
+                function (line) {
+                    line = line.trim();
+                    if (/^https?:\/\//.test(line) && urls.indexOf(line) < 0) {
+                        LINKS.push({
+                            t: extractDomain(line),
+                            u: line,
+                            pinned: false
+                        });
+                        urls.push(line);
+                        imported++;
+                    }
+                }
+            );
+            if (imported > 0) {
+                closeModal('importModal');
+                renderAll();
+                saveData();
+                showToast('导入成功: ' + imported + ' 项');
+            } else {
+                showToast('未找到可导入内容');
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+        document.querySelectorAll('.modal-overlay').forEach(
+            function (overlay) {
+                overlay.addEventListener('click', function (e) {
+                    if (e.target === overlay)
+                        overlay.classList.remove('show');
+                });
+            }
+        );
+        function showToast(msg) {
+            var t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(function () {
+                t.classList.remove('show');
+            }, 2500);
+        }
+
+        var THEMES = [
+            {
+                id: 'blue',
+                name: '政务深蓝',
+                short: '深蓝'
+            },
+            {
+                id: 'dark',
+                name: '深夜藏青',
+                short: '藏青'
+            },
+            {
+                id: 'red',
+                name: '网易红白',
+                short: '网易'
+            }
+        ];
+        function applyTheme(id, silent) {
+            var t = THEMES[0];
+            for (var i = 0; i < THEMES.length; i++) {
+                if (THEMES[i].id === id)
+                    t = THEMES[i];
+            }
+            if (t.id === 'blue')
+                document.documentElement.removeAttribute('data-theme');
+            else
+                document.documentElement.setAttribute('data-theme', t.id);
+            try {
+                localStorage.setItem('nav_theme', t.id);
+            } catch (e) {}
+            var btn = document.getElementById('themeBtn');
+            if (btn)
+                btn.textContent = '🎨 ' + t.short;
+            if (!silent)
+                showToast('已切换主题：' + t.name);
+        }
+        function cycleTheme() {
+            var cur = document.documentElement.getAttribute('data-theme') || 'blue';
+            var idx = 0;
+            for (var i = 0; i < THEMES.length; i++) {
+                if (THEMES[i].id === cur)
+                    idx = i;
+            }
+            applyTheme(THEMES[(idx + 1) % THEMES.length].id, false);
+        }
+
+        function saveData() {
+            localStorage.setItem('nav_links', JSON.stringify(LINKS));
+        }
+
+        function loadData() {
+            var savedVer = localStorage.getItem('nav_links_ver');
+            if (savedVer !== NAV_CONFIG.version) {
+                localStorage.removeItem('nav_links');
+                localStorage.setItem('nav_links_ver', NAV_CONFIG.version);
+            }
+
+            var saved = localStorage.getItem('nav_links');
+            if (saved) {
+                try {
+                    var data = JSON.parse(saved);
+                    if (data && data.length) {
+                        LINKS = data;
+                        return;
+                    }
+                } catch (e) {}
+            }
+            LINKS = [];
+            NAV_CONFIG.links.forEach(function (link) {
+                LINKS.push({
+                    t: link.t,
+                    u: link.u,
+                    pinned: false
+                });
+            });
+        }
+
+        /* ===== 自动隐藏顶栏 ===== */
+        (function () {
+            var topBar = document.getElementById('topBar');
+            var backTop = document.getElementById('backTop');
+            var lastY = window.pageYOffset || document.documentElement.scrollTop;
+            var ticking = false;
+            var THRESHOLD = 6;
+            var TOP_ZONE = 80;
+
+            function update() {
+                var y = window.pageYOffset || document.documentElement.scrollTop;
+                var delta = y - lastY;
+
+                if (y <= TOP_ZONE) {
+                    topBar.classList.remove('hidden');
+                } else
+                    if (Math.abs(delta) > THRESHOLD) {
+                        if (delta > 0) {
+                            topBar.classList.add('hidden');
+                        } else {
+                            topBar.classList.remove('hidden');
+                        }
+                    }
+
+                if (y > 300)
+                    backTop.classList.add('show');
+                else
+                    backTop.classList.remove('show');
+
+                lastY = y;
+                ticking = false;
+            }
+
+            window.addEventListener(
+                'scroll',
+                function () {
+                    if (!ticking) {
+                        window.requestAnimationFrame(update);
+                        ticking = true;
+                    }
+                },
+                {
+                    passive: true
+                }
+            );
+
+            var searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('focus', function () {
+                    topBar.classList.remove('hidden');
+                });
+            }
+
+            document.querySelectorAll('.modal-overlay').forEach(function (o) {
+                o.addEventListener('click', function () {
+                    topBar.classList.remove('hidden');
+                });
+            });
+        })();
+
+        /* ===== 实时同步顶栏高度 ===== */
+        function syncTopbarHeight() {
+            var topBar = document.getElementById('topBar');
+            if (!topBar)
+                return;
+            var h = topBar.offsetHeight;
+            document.documentElement.style.setProperty('--topbar-h', h + 'px');
+        }
+
+        window.addEventListener('load', syncTopbarHeight);
+        window.addEventListener('resize', syncTopbarHeight);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(syncTopbarHeight);
+        }
+        syncTopbarHeight();
+
+        var savedTheme = 'blue';
+        try {
+            savedTheme = localStorage.getItem('nav_theme') || 'blue';
+        } catch (e) {}
+        applyTheme(savedTheme, true);
+
+        document.title = NAV_CONFIG.title;
+        var topTitle = document.querySelector('.top-title');
+        if (topTitle)
+            topTitle.textContent = NAV_CONFIG.title;
+
+        loadData();
+        renderAll();
+        syncTopbarHeight();
+    </script>
+</body>
+</html>
