@@ -1,0 +1,2369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>天扬360片单</title>
+<style>
+:root{--bg:#0b0c0f;--panel:rgba(255,255,255,.06);--panel-strong:rgba(255,255,255,.10);--line:rgba(255,255,255,.10);--line-strong:rgba(255,255,255,.18);--ink:#f5f2ec;--soft:#b9b4a8;--faint:#837d70;--gold:#e7b955;--gold-deep:#c79a33;--on-gold:#2a1c00;--gold-soft:rgba(231,185,85,.14);--safe-top:max(env(safe-area-inset-top,0px),0px);--safe-bottom:max(env(safe-area-inset-bottom,0px),0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Source Han Sans SC",system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit;cursor:pointer}
+input{font-family:inherit}
+.app{min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:0 14px}
+.topbar{position:sticky;top:0;z-index:20;padding-top:calc(var(--safe-top) + 8px);padding-bottom:8px;background:rgba(6,7,9,.97);border-bottom:1px solid var(--line);transition:transform .28s ease;will-change:transform}
+.topbar.hide{transform:translateY(-110%)}
+.topbar .plats{padding:0}
+.topbar .filters{margin:0}
+.topbar .wrap{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.brand{display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-right:0;background:none;border:0;padding:6px 0 2px;text-align:center}
+.brand .logo{width:32px;height:32px;border-radius:9px;margin-right:10px;background:linear-gradient(140deg,#ffd874,var(--gold) 45%,#e2913a);display:flex;align-items:center;justify-content:center;color:var(--on-gold);font-weight:900;font-size:18px}
+.brand b{font-size:32px;font-weight:900;letter-spacing:4px;white-space:nowrap;background:linear-gradient(180deg,#ffe9a8,#e7b955 55%,#d18a2d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(231,185,85,.22))}
+.search-box{flex:1 1 auto;min-width:0;display:flex;align-items:center;height:42px;padding:0 6px 0 15px;background:var(--panel);border:1px solid var(--line);border-radius:999px}
+.search-box:focus-within{border-color:rgba(231,185,85,.5)}
+.search-box input{flex:1 1 auto;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--ink);font-size:15px;padding:0 10px}
+.search-box input::placeholder{color:var(--faint)}
+.search-box button{flex:0 0 auto;height:32px;padding:0 17px;border:0;border-radius:999px;background:var(--gold);color:var(--on-gold);font-weight:800;font-size:13px}
+.search-box button:active{background:var(--gold-deep)}
+.search-box button.sec{background:transparent;color:var(--gold);border:1px solid rgba(231,185,85,.5);margin-left:6px}
+.search-wrap{position:relative;width:100%}
+.history{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#17181c;border:1px solid var(--line-strong);border-radius:14px;padding:12px 12px 10px;box-shadow:0 12px 30px rgba(0,0,0,.5);max-height:50vh;overflow:auto}
+.history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.history-head span{font-size:13px;color:var(--faint)}
+.history-clear{width:100%;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--soft);font-size:14px;font-weight:700}
+.history-chips{display:flex;gap:8px;flex-wrap:wrap}
+.history-chip{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-size:13px;font-weight:700}
+.history-chip .x{background:none;border:0;color:var(--faint);font-size:16px;line-height:1;padding:0 2px}
+.plats{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.plats::-webkit-scrollbar{display:none}
+.plats button{flex:0 0 auto;height:35px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-size:14px;font-weight:700;white-space:nowrap}
+.plats button.on{background:var(--gold);border-color:transparent;color:var(--on-gold)}
+.filters{display:flex;gap:8px;overflow-x:auto;margin:4px 0 10px;flex-wrap:nowrap;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filters select{flex:0 0 auto;height:35px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:700;background:var(--panel);color:var(--soft);white-space:nowrap}
+.filters::-webkit-scrollbar{display:none}
+.filters select option{background:#1a1c20;color:var(--ink)}
+.status{font-size:12px;color:var(--faint);margin:8px 0;min-height:18px}
+.grid{display:flex;flex-wrap:wrap;gap:12px}
+.card{position:relative;text-align:left;padding:0;width:calc(33.333% - 8px);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer}
+@media(min-width:720px){.card{width:calc(25% - 9px)}}
+@media(min-width:1080px){.card{width:calc(20% - 9.6px)}}
+.card:hover{border-color:rgba(231,185,85,.5)}
+.card .poster{aspect-ratio:2/3;background:rgba(255,255,255,.04);overflow:hidden}
+.card .poster img{width:100%;height:100%;object-fit:cover;display:block}
+.card .poster .noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:13px}
+.card .meta{padding:8px 8px 10px}
+.card .name{font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .src{font-size:12px;color:var(--faint);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{display:block;width:100%;margin:18px 0 0;padding:12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--soft);font-size:15px;font-weight:700}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999;display:none}
+.sheet.active{display:block}
+.sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#121316;border-radius:18px 18px 0 0;padding:18px 16px 30px;border-top:1px solid var(--line-strong)}
+.sheet .close{position:absolute;top:10px;right:14px;font-size:22px;border:none;background:rgba(0,0,0,.35);color:var(--soft);width:32px;height:32px;line-height:30px;text-align:center;border-radius:50%;z-index:2}
+.dt-hero{position:relative;margin:-18px -16px 14px;border-radius:18px 18px 0 0;overflow:hidden;background:#0c0d0f}
+.dt-bg{position:absolute;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:center 20%;filter:blur(20px) brightness(.5);transform:scale(1.2)}
+.dt-hero::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(to bottom,rgba(0,0,0,.1),rgba(18,19,22,.35) 55%,rgba(18,19,22,.92))}
+.dt-top{position:relative;z-index:1;display:flex;gap:14px;padding:22px 16px 16px;align-items:flex-end}
+.dt-poster{width:120px;height:180px;object-fit:cover;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.55);flex:none;display:block}
+.dt-head{min-width:0}
+.dt-head h2{font-size:19px;line-height:1.4}
+.dt-head .m{font-size:13px;color:var(--faint);margin-top:6px;line-height:1.6}
+.dt-desc{font-size:13px;line-height:1.7;color:var(--soft)}
+.pan-title{font-size:18px;font-weight:800;margin:18px 0 10px;padding-left:12px;position:relative}
+.pan-title::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;border-radius:3px;background:linear-gradient(to bottom,#ffd874,var(--gold-deep))}
+.pan-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.pan-filters button{flex:0 0 auto;height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-size:13px;font-weight:700}
+.pan-filters button.on{background:var(--gold);border-color:transparent;color:var(--on-gold)}
+.pan-list{display:flex;flex-direction:column;gap:10px}
+.pan-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;text-align:left;background:var(--panel);width:100%}
+.pan-item:hover{border-color:rgba(231,185,85,.5)}
+.pan-item .tag{flex:none;padding:4px 10px;border-radius:20px;background:var(--gold);color:var(--on-gold);font-size:12px;font-weight:800}
+.pan-item .nm{flex:1;font-size:14px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pan-item .st{flex:none;font-size:12px;color:var(--faint)}
+.ep-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ep-btn{min-height:40px;padding:0 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep-btn:active{background:var(--gold);border-color:transparent;color:var(--on-gold)}
+.top-play{display:block;width:100%;height:48px;margin:0 0 12px;border:0;border-radius:12px;background:var(--gold);color:var(--on-gold);font-size:16px;font-weight:800}
+.top-play:active{background:var(--gold-deep)}
+.top-play:disabled{background:#9aa0a6;color:#fff;cursor:default}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:10px 18px;border-radius:30px;font-size:14px;z-index:1000;display:none}
+.toast.show{display:block}
+.toTop{position:fixed;right:16px;bottom:24px;width:48px;height:48px;border-radius:50%;background:rgba(23,24,28,.92);border:1px solid rgba(231,185,85,.7);color:#e7b955;font-size:20px;line-height:1;z-index:90;box-shadow:0 6px 20px rgba(0,0,0,.5);cursor:pointer;display:none}
+.toTop.show{display:block}
+.toTop:active{transform:scale(.94)}
+.src-tabs{display:flex;gap:8px;justify-content:center;padding:2px 0 0}
+.src-tabs button{flex:0 0 auto;height:35px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-size:14px;font-weight:700;white-space:nowrap}
+.src-tabs button.on{background:var(--gold);border-color:transparent;color:var(--on-gold)}
+.skin-btn{position:absolute;top:calc(var(--safe-top) + 10px);right:14px;z-index:21;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-size:16px;line-height:1;padding:0}
+.skin-btn.on-red{background:#d43c33;border-color:transparent;color:#fff}
+/* ============ 网易云皮肤（body.netease 开启：白底 + 网易红） ============ */
+body.netease{--bg:#f5f5f5;--panel:#ffffff;--panel-strong:#ffffff;--line:rgba(0,0,0,.08);--line-strong:rgba(0,0,0,.14);--ink:#333333;--soft:#666666;--faint:#999999;--gold:#d43c33;--gold-deep:#b03030;--on-gold:#ffffff;--gold-soft:rgba(212,60,51,.08)}
+body.netease .topbar{background:rgba(255,255,255,.97)}
+body.netease .brand .logo{background:linear-gradient(140deg,#f44,#d43c33 45%,#b03030);color:#fff}
+body.netease .brand b{background:linear-gradient(180deg,#f66,#d43c33 55%,#b03030);-webkit-background-clip:text;background-clip:text}
+body.netease .sheet .panel{background:#ffffff}
+body.netease .history{background:#ffffff}
+body.netease .filters select option{background:#ffffff;color:#333333}
+body.netease .dt-hero{background:#ffffff}
+body.netease .dt-hero::after{background:linear-gradient(to bottom,rgba(0,0,0,.05),rgba(255,255,255,.35) 55%,rgba(255,255,255,.95))}
+body.netease .sheet .close{background:rgba(0,0,0,.08)}
+body.netease .toTop{background:rgba(255,255,255,.94);border-color:rgba(212,60,51,.7);color:#d43c33}
+body.netease .pan-title::before{background:linear-gradient(to bottom,#f66,#d43c33)}
+body.netease .card:hover,body.netease .pan-item:hover,body.netease .ep-btn:hover{border-color:rgba(212,60,51,.5)}
+body.netease .search-box:focus-within{border-color:rgba(212,60,51,.5)}
+
+</style>
+</head>
+<body>
+<script>try{var s=localStorage.getItem('zgps_skin_v1');if(s==='netease')document.body.classList.add(s)}catch(e){}</script>
+<div class="app">
+  <div class="topbar"><div class="wrap">
+    <div class="src-tabs" id="srcTabs"></div>
+    <button class="skin-btn" id="btnSkin" title="切换皮肤" aria-label="切换皮肤">◐</button>
+    <button class="brand" id="btnHomeTop"><b id="brandName">天扬360片单</b></button>
+    <div class="search-wrap">
+    <div class="search-box">
+      <input id="kw" placeholder="搜片名" enterkeyhint="search">
+      <button id="btnSearch">搜索</button>
+    </div>
+    <div class="history" id="historyBox" style="display:none"><div class="history-head"><span>搜索历史</span></div><div class="history-chips" id="historyChips"></div><button class="history-clear" id="btnClearHistory">清除记录</button></div>
+    </div>
+    <div class="plats" id="plats"></div>
+    <div class="filters" id="filters"></div>
+  </div></div>
+  <div class="wrap">
+  <div class="status" id="status"></div>
+  <div class="grid" id="grid"></div>
+  <button class="more" id="btnMore" style="display:none">加载更多</button>
+  </div>
+</div>
+<div class="sheet" id="sheet"><div class="panel">
+  <button class="close" id="btnClose">×</button>
+  <div id="dtBox"></div>
+  <div class="pan-title" id="panTitle">播放线路</div>
+  <div class="status" id="panStatus"></div>
+  <div class="pan-filters" id="panFilters"></div>
+  <div class="pan-list" id="panList"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<button class="toTop" id="btnToTop" title="回顶部" aria-label="回顶部">↑</button>
+<script>
+/* ============ 通用 ============ */
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('show'),2500)}
+function escapeHtml(t){const d=document.createElement('div');d.textContent=t||'';return d.innerHTML}
+function clean(s){return String(s||'').replace(/\s+/g,' ').trim()}
+function abs(base,u){try{return new URL(u,base+'/').href}catch(e){return u||''}}
+function imgUrl(u){if(!u)return'';u=u.replace(/^\/\//,'https://');return u}
+function doc(h){return new DOMParser().parseFromString(h,'text/html')}
+/* ============ fm 桥接与请求层（天扬聚合同款：fm.req 优先，fetch 兜底，CORS 代理最后） ============ */
+let _fmReadyP=null;
+function fmReady(){
+  if(_fmReadyP)return _fmReadyP;
+  _fmReadyP=new Promise(res=>{
+    if(window.fm&&window.fm.req)return res(window.fm);
+    let t=0;const iv=setInterval(()=>{t+=60;if((window.fm&&window.fm.req)||t>4000){clearInterval(iv);res(window.fm||null)}},60);
+  });
+  return _fmReadyP;
+}
+const CORS_PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+async function req(url,timeoutSec=16,quiet=false,opts){
+  const _method=(opts&&opts.method==='POST')?'POST':'GET';
+  const _body=(opts&&opts.body!=null)?opts.body:'';
+  const fm=await fmReady();
+  if(fm&&fm.req){
+    const _init={method:_method,headers:{'User-Agent':'Mozilla/5.0','Referer':url},responseType:'text',timeout:timeoutSec};
+    if(_method==='POST'){_init.headers['Content-Type']='application/x-www-form-urlencoded';_init.body=_body}
+    let r=await fm.req(url,_init);
+    if(!r.ok)throw new Error(r.error||('HTTP '+r.status));
+    return r.body||'';
+  }
+  try{
+    const ac=new AbortController();const t=setTimeout(()=>ac.abort(),timeoutSec*1000);
+    let r;
+    try{r=await fetch(url,_method==='POST'?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:_body,signal:ac.signal}:{headers:{'User-Agent':'Mozilla/5.0'},signal:ac.signal})}finally{clearTimeout(t)}
+    return await r.text();
+  }catch(e){
+    let lastErr=e.message;
+    for(const mk of CORS_PROXIES){try{let r=await fetch(mk(url));if(r.ok){let t=await r.text();if(t)return t}lastErr='HTTP '+r.status}catch(err){lastErr=err.message}}
+    throw new Error(lastErr||'请求失败');
+  }
+}
+async function reqJson(url,timeoutSec=16){
+  const t=await req(url,timeoutSec,true);
+  return JSON.parse(t);
+}
+</script>
+<script>
+/* ============ 360 片单（360 py 同款协议：api.web.360kan.com） ============ */
+const API_LIST='https://api.web.360kan.com/v1/filter/list';
+const API_DETAIL='https://api.web.360kan.com/v1/detail';
+const CLASSES=[
+{id:'1',name:'电影'},
+{id:'2',name:'电视剧'},
+{id:'3',name:'综艺'},
+{id:'4',name:'动漫'},
+];
+const SITE_NAMES={qiyi:'爱奇艺',qq:'腾讯视频',youku:'优酷',imgo:'芒果TV',sohu:'搜狐',bilibili1:'哔哩哔哩',douyin:'抖音',xigua:'西瓜视频',m1905:'1905电影网',cntv:'央视网',renren:'人人视频',leshi:'乐视',levp:'乐视',huanxi:'欢喜首映',pptv:'聚力视频'};
+const YEAR_OPTS=(function(){const a=[{n:'全部',v:''}];for(let y=2026;y>=2007;y--)a.push({n:String(y),v:String(y)});a.push({n:'更早',v:'lt_year'});return a})();
+const RANK_ALL=[{n:'最近热映',v:'rankhot'},{n:'最近上映',v:'ranklatest'},{n:'最受好评',v:'rankpoint'}];
+const RANK_NO_POINT=[{n:'最近热映',v:'rankhot'},{n:'最近上映',v:'ranklatest'}];
+const FILTERS_360={
+'1':{
+cat:[{n:'全部',v:''},{n:'喜剧',v:'喜剧'},{n:'爱情',v:'爱情'},{n:'动作',v:'动作'},{n:'恐怖',v:'恐怖'},{n:'科幻',v:'科幻'},{n:'剧情',v:'剧情'},{n:'犯罪',v:'犯罪'},{n:'奇幻',v:'奇幻'},{n:'战争',v:'战争'},{n:'悬疑',v:'悬疑'},{n:'动画',v:'动画'},{n:'文艺',v:'文艺'},{n:'纪录',v:'纪录'},{n:'传记',v:'传记'},{n:'歌舞',v:'歌舞'},{n:'古装',v:'古装'},{n:'历史',v:'历史'},{n:'惊悚',v:'惊悚'},{n:'伦理',v:'伦理'},{n:'其他',v:'其他'}],
+year:YEAR_OPTS,
+area:[{n:'全部',v:''},{n:'内地',v:'大陆'},{n:'中国香港',v:'香港'},{n:'中国台湾',v:'台湾'},{n:'泰国',v:'泰国'},{n:'美国',v:'美国'},{n:'韩国',v:'韩国'},{n:'日本',v:'日本'},{n:'法国',v:'法国'},{n:'英国',v:'英国'},{n:'德国',v:'德国'},{n:'印度',v:'印度'},{n:'其他',v:'其他'}],
+act:[{n:'全部',v:''},{n:'成龙',v:'成龙'},{n:'周星驰',v:'周星驰'},{n:'李连杰',v:'李连杰'},{n:'林正英',v:'林正英'},{n:'吴京',v:'吴京'},{n:'徐峥',v:'徐峥'},{n:'黄渤',v:'黄渤'},{n:'王宝强',v:'王宝强'},{n:'姜文',v:'姜文'},{n:'沈腾',v:'沈腾'},{n:'邓超',v:'邓超'},{n:'巩俐',v:'巩俐'},{n:'马丽',v:'马丽'},{n:'周冬雨',v:'周冬雨'},{n:'汤唯',v:'汤唯'},{n:'舒淇',v:'舒淇'}],
+rank:RANK_ALL
+},
+'2':{
+cat:[{n:'全部',v:''},{n:'言情',v:'言情'},{n:'剧情',v:'剧情'},{n:'伦理',v:'伦理'},{n:'喜剧',v:'喜剧'},{n:'悬疑',v:'悬疑'},{n:'都市',v:'都市'},{n:'偶像',v:'偶像'},{n:'古装',v:'古装'},{n:'军事',v:'军事'},{n:'警匪',v:'警匪'},{n:'历史',v:'历史'},{n:'励志',v:'励志'},{n:'神话',v:'神话'},{n:'谍战',v:'谍战'},{n:'青春',v:'青春'},{n:'家庭',v:'家庭'},{n:'动作',v:'动作'},{n:'情景',v:'情景'},{n:'武侠',v:'武侠'},{n:'科幻',v:'科幻'},{n:'其他',v:'其他'}],
+year:YEAR_OPTS,
+area:[{n:'全部',v:''},{n:'内地',v:'内地'},{n:'中国香港',v:'香港'},{n:'中国台湾',v:'台湾'},{n:'泰国',v:'泰国'},{n:'日本',v:'日本'},{n:'韩国',v:'韩国'},{n:'美国',v:'美国'},{n:'英国',v:'英国'},{n:'新加坡',v:'新加坡'}],
+act:[{n:'全部',v:''},{n:'杨幂',v:'杨幂'},{n:'迪丽热巴',v:'迪丽热巴'},{n:'张嘉译',v:'张嘉译'},{n:'赵丽颖',v:'赵丽颖'},{n:'胡歌',v:'胡歌'},{n:'孙俪',v:'孙俪'},{n:'周迅',v:'周迅'},{n:'陈坤',v:'陈坤'},{n:'刘亦菲',v:'刘亦菲'},{n:'唐嫣',v:'唐嫣'},{n:'周冬雨',v:'周冬雨'},{n:'任嘉伦',v:'任嘉伦'},{n:'杨紫',v:'杨紫'},{n:'李易峰',v:'李易峰'},{n:'雷佳音',v:'雷佳音'}],
+rank:RANK_ALL
+},
+'3':{
+cat:[{n:'全部',v:''},{n:'脱口秀',v:'脱口秀'},{n:'真人秀',v:'真人秀'},{n:'搞笑',v:'搞笑'},{n:'选秀',v:'选秀'},{n:'访谈',v:'访谈'},{n:'情感',v:'情感'},{n:'生活',v:'生活'},{n:'晚会',v:'晚会'},{n:'音乐',v:'音乐'},{n:'美食',v:'美食'},{n:'时尚',v:'时尚'},{n:'游戏',v:'游戏'},{n:'少儿',v:'少儿'},{n:'体育',v:'体育'},{n:'纪实',v:'纪实'},{n:'科教',v:'科教'},{n:'曲艺',v:'曲艺'},{n:'歌舞',v:'歌舞'},{n:'其他',v:'其他'}],
+area:[{n:'全部',v:''},{n:'内地',v:'大陆'},{n:'中国香港',v:'香港'},{n:'中国台湾',v:'台湾'},{n:'日本',v:'日本'},{n:'欧美',v:'欧美'}],
+act:[{n:'全部',v:''},{n:'邓超',v:'邓超'},{n:'陈赫',v:'陈赫'},{n:'何炅',v:'何炅'},{n:'汪涵',v:'汪涵'},{n:'王俊凯',v:'王俊凯'},{n:'黄磊',v:'黄磊'},{n:'谢娜',v:'谢娜'},{n:'黄渤',v:'黄渤'},{n:'周杰伦',v:'周杰伦'},{n:'薛之谦',v:'薛之谦'},{n:'易烊千玺',v:'易烊千玺'},{n:'沈腾',v:'沈腾'},{n:'贾玲',v:'贾玲'},{n:'撒贝宁',v:'撒贝宁'},{n:'Angelababy',v:'Angelababy'}],
+rank:RANK_NO_POINT
+},
+'4':{
+cat:[{n:'全部',v:''},{n:'热血',v:'热血'},{n:'科幻',v:'科幻'},{n:'美少女',v:'美少女'},{n:'魔幻',v:'魔幻'},{n:'经典',v:'经典'},{n:'励志',v:'励志'},{n:'少儿',v:'少儿'},{n:'冒险',v:'冒险'},{n:'搞笑',v:'搞笑'},{n:'推理',v:'推理'},{n:'恋爱',v:'恋爱'},{n:'治愈',v:'治愈'},{n:'幻想',v:'幻想'},{n:'校园',v:'校园'},{n:'机战',v:'机战'},{n:'亲子',v:'亲子'},{n:'悬疑',v:'悬疑'},{n:'战争',v:'战争'},{n:'青春',v:'青春'},{n:'竞技',v:'竞技'},{n:'动作',v:'动作'},{n:'友情',v:'友情'},{n:'TV版',v:'TV版'},{n:'新番动画',v:'新番动画'},{n:'完结动画',v:'完结动画'},{n:'其他',v:'其他'}],
+area:[{n:'全部',v:''},{n:'内地',v:'大陆'},{n:'日本',v:'日本'},{n:'美国',v:'美国'}],
+rank:RANK_NO_POINT
+}
+};
+function cleanTitle360(t){
+if(!t)return'';
+t=String(t).trim();
+t=t.replace(/（[^）]*）/g,'').replace(/\([^)]*\)/g,'').replace(/【[^】]*】/g,'').replace(/\[[^\]]*\]/g,'').replace(/〔[^〕]*〕/g,'');
+t=t.replace(/(HD|BD|高清|超清|蓝光|国语|粤语|普通话|中文字幕|双语|抢先版|TC|TS|DVD|VCD|MP4|mkv|avi)(?![a-zA-Z0-9\u4e00-\u9fff])/gi,'');
+t=t.replace(/\s{2,}/g,' ').trim();
+return t;
+}
+function fixUrl360(u){
+if(!u)return'';
+u=String(u).trim();
+if(u.startsWith('//'))return 'https:'+u;
+return u;
+}
+function joinList360(arr){
+if(!arr)return'';
+if(Array.isArray(arr))return arr.filter(Boolean).map(String).join('/');
+return String(arr);
+}
+function buildListUrl360(catid,pg,f){
+const params=['pageno='+pg,'size=36','catid='+catid];
+if(f.rank)params.push('rank='+f.rank);
+if(f.cat)params.push('cat='+encodeURIComponent(f.cat));
+if(f.year&&f.year!=='lt_year')params.push('year='+f.year);
+if(f.area)params.push('area='+encodeURIComponent(f.area));
+if(f.act)params.push('act='+encodeURIComponent(f.act));
+return API_LIST+'?'+params.join('&');
+}
+function parseMovies360(catid,data){
+const out=[];
+const movies=(((data||{}).data||{}).movies||[]);
+movies.forEach(m=>{
+if(!m||!m.id)return;
+const pic=fixUrl360(m.cdncover||m.cover||'');
+const pubdate=m.pubdate||'';
+const remarks=pubdate?String(pubdate).slice(0,4)+'年':'';
+out.push({catid:String(catid),ent_id:String(m.id),name:cleanTitle360(m.title||''),pic:pic,remarks:remarks,score:String(m.doubanscore||m.score||''),actor:joinList360(m.actor),year:pubdate?String(pubdate).slice(0,4):''});
+});
+return out;
+}
+async function list360(catid,pg,f){
+const data=await reqJson(buildListUrl360(catid,pg,f||{}),15);
+const list=parseMovies360(catid,data);
+const total=(((data||{}).data||{}).total||0);
+const limit=36;
+const pagecount=total?Math.max(1,Math.ceil(total/limit)):1;
+return {list:list,page:pg,pagecount:pagecount,total:total};
+}
+async function detail360(catid,ent_id){
+const data=await reqJson(API_DETAIL+'?cat='+catid+'&id='+encodeURIComponent(ent_id),15);
+const d=((data||{}).data||{});
+if(!d||!d.title)return {};
+const platforms=[];
+const pld=d.playlinksdetail||{};
+Object.keys(pld).forEach(site=>{
+const info=pld[site];
+if(info&&info.default_url)platforms.push(SITE_NAMES[site]||site);
+});
+if(!platforms.length)Object.keys(d.playlinks||{}).forEach(site=>platforms.push(SITE_NAMES[site]||site));
+const pubdate=d.pubdate||'';
+return {name:cleanTitle360(d.title||''),pic:fixUrl360(d.cdncover||''),desc:d.description||'',director:joinList360(d.director),actor:joinList360(d.actor),area:joinList360(d.area),year:pubdate?String(pubdate).slice(0,4):'',score:String(d.doubanscore||''),platforms:platforms.join('/'),type_name:{'1':'电影','2':'电视剧','3':'综艺','4':'动漫'}[catid]||''};
+}
+</script>
+<script>
+/* ============ TMDB 片单（追更 py 同款协议） ============ */
+const TMDB_KEY='2894d9a1baf7812b451de03c801b0281';
+const TMDB_BASES=['https://api.tmdb.org/3','https://api.themoviedb.org/3'];
+const TMDB_IMG='https://image.tmdb.org/t/p/w342';
+const PLATFORMS=[
+  {id:'gz_domestic',name:'国内聚合',net:'2007|1419|1330|1605|1631'},
+  {id:'gz_netflix',name:'Netflix',net:'213'},
+  {id:'gz_hbo',name:'HBO Max',net:'49'},
+  {id:'gz_disney',name:'Disney+',net:'2739'},
+  {id:'gz_appletv',name:'Apple TV+',net:'2552'},
+  {id:'gz_amazon',name:'Amazon Prime',net:'1024'},
+  {id:'gz_hulu',name:'Hulu',net:'453'},
+  {id:'gz_paramount',name:'Paramount+',net:'4330'},
+];
+const SORTS=[
+  {v:'next_episode',n:'追更模式'},
+  {v:'daily_airing',n:'今日播出'},
+  {v:'first_air_date.desc',n:'最新上线'},
+  {v:'popularity.desc',n:'综合热度'},
+];
+const TYPES=[
+  {v:'tv',n:'电视剧集'},
+  {v:'movie',n:'电影作品'},
+  {v:'anime',n:'动漫动画'},
+  {v:'variety',n:'综艺节目'},
+];
+const NET_OF={};PLATFORMS.forEach(p=>NET_OF[p.id]=p.net);
+async function tmdb(path,params){
+  const p=Object.assign({api_key:TMDB_KEY,language:'zh-CN'},params||{});
+  const qs=new URLSearchParams(p).toString();
+  let err=null;
+  for(const base of TMDB_BASES){
+    try{return await reqJson(base+path+'?'+qs,15)}catch(e){err=e}
+  }
+  throw err;
+}
+function vodFrom(media,item){
+  const name=item.name||item.title||'';
+  if(!name)return null;
+  const d=item.first_air_date||item.release_date||'';
+  const year=d?d.slice(0,4):'';
+  const vote=item.vote_average||0;
+  const rem=[];
+  if(vote)rem.push('⭐'+vote.toFixed(1));
+  if(year)rem.push(year);
+  return {media:media,id:item.id,name:name,pic:item.poster_path?(TMDB_IMG+item.poster_path):'',remarks:rem.join(' · '),year:year};
+}
+async function discover(tid,pg,sort,typ){
+  const media=(typ==='movie')?'movie':'tv';
+  const params={page:pg,with_networks:NET_OF[tid]};
+  if(typ==='anime')params.with_genres='16';
+  else if(typ==='variety')params.with_genres='10764|10767';
+  const today=new Date().toISOString().slice(0,10);
+  if(sort==='daily_airing'){
+    params.sort_by='popularity.desc';
+    if(media==='tv'){params['air_date.gte']=today;params['air_date.lte']=today}
+    else{params['primary_release_date.gte']=today;params['primary_release_date.lte']=today}
+  }else if(sort==='first_air_date.desc'){
+    params.sort_by=(media==='movie')?'primary_release_date.desc':'first_air_date.desc';
+  }else{
+    params.sort_by='popularity.desc';
+  }
+  if(SRCGZ.state.year&&SRCGZ.state.year!=='全部'){
+    if(SRCGZ.state.year==='2014以前'){params[(media==='movie')?'primary_release_date.lte':'first_air_date.lte']='2014-12-31'}
+    else{params[(media==='movie')?'primary_release_year':'first_air_date_year']=SRCGZ.state.year}
+  }
+  if(SRCGZ.state.genre&&typ!=='anime'&&typ!=='variety')params.with_genres=SRCGZ.state.genre;
+  if(SRCGZ.state.score)params['vote_average.gte']=SRCGZ.state.score;
+  if(SRCGZ.state.lang)params.with_original_language=SRCGZ.state.lang;
+  const data=await tmdb('/discover/'+media,params);
+  const list=(data.results||[]).map(it=>vodFrom(media,it)).filter(Boolean);
+  return {list:list,page:data.page||pg,pagecount:data.total_pages||pg,total:data.total_results||list.length};
+}
+async function tmdbSearch(key,pg){
+  const data=await tmdb('/search/multi',{query:key,page:pg});
+  const list=(data.results||[]).filter(it=>it.media_type==='tv'||it.media_type==='movie').map(it=>vodFrom(it.media_type,it)).filter(Boolean);
+  return {list:list,page:data.page||pg,pagecount:data.total_pages||pg,total:data.total_results||list.length};
+}
+async function tmdbDetail(media,id){
+  try{return await tmdb('/'+media+'/'+id,{})}catch(e){return {}}
+}
+</script>
+<script>
+/* ============ 盘搜站（天扬聚合 11 站，原样配置） ============ */
+const SITES=[
+  {id:'wanou',name:'玩偶',domains:['https://www.wogg.live','https://woggpan.333232.xyz','https://www.wogg.net','https://woggpan.888484.xyz'],listSelector:'.module-item',searchListSelector:'.module-search-item',detailPanSelector:'.module-row-info p',searchUrl:'/vodsearch/-------------.html?wd={keyword}&page={page}'},
+  {id:'4kzn',name:'4K指南',domains:['https://4kzn.cc'],listSelector:'.book-card,.book-item,.post-item,.post,.item,.module-item,.post-list-item',searchListSelector:'.book-card,.book-item,.post-item,.post,.item,.module-item,.post-list-item',searchUrl:'/?post_type=book&s={keyword}'},
+  {id:'shandian',name:'闪电',domains:['http://sd.sduc.site','http://shandian.blog'],listSelector:'#main .module-item',searchListSelector:'.module-search-item',detailPanSelector:'.module-row-info p',searchUrl:'/index.php/vod/search/page/{page}/wd/{keyword}.html'},
+  {id:'zhainan',name:'至臻',domains:['https://v.time1080.xyz'],listSelector:'a.card,.grid .card',searchListSelector:'a.card,.grid .card',detailPanSelector:'.res-list a,.weui-cells a,a[href]',searchUrl:'/s.php?wd={keyword}'},
+  {id:'mizi',name:'米字',domains:['https://mizixing.com'],listSelector:'article.excerpt',searchListSelector:'article.excerpt',detailPanSelector:'a[href*="pan.quark"],a[href*="pan.baidu"],a[href*="pan.xunlei"],a[href*="aliyundrive"],a[href*="115.com"],a[href*="quark.cn"]',searchUrl:'/?s={keyword}'},
+  {id:'huajuan',name:'花卷',domains:['https://www.hjzhencai.top'],listSelector:'.module-item',searchListSelector:'.module-card-item',detailPanSelector:'a.down-card-url',searchUrl:'/index.php/vod/search/page/{page}/wd/{keyword}.html'},
+  {id:'dyyjv',name:'云集',type:'flarum',domains:['https://bbs.dyyjv.com'],pageSize:20,searchUrl:'/?q={keyword}'},
+  {id:'renren',name:'人人',domains:['https://www.rrdynb.com'],listSelector:'#movielist li',searchListSelector:'#movielist li,.stui-vodlist li',searchUrl:'/plus/search.php?q={keyword}'},
+  {id:'ouge',name:'讴歌',domains:['https://woog.nxog.eu.org','https://woog.430520.xyz','https://woog.nxog.fun'],listSelector:'#main .module-item',searchListSelector:'.module-search-item',detailPanSelector:'.module-row-info p'},
+  {id:'duoduo',name:'多多',domains:['https://tv.214521.xyz','https://tv.yydsys.cc','https://pan.yydsys.de','https://yydsys.de5.net'],listSelector:'.module-item',searchListSelector:'.module-search-item',detailPanSelector:'.module-row-info p'},
+  {id:'huban',name:'虎斑',domains:['http://103.40.14.172:16968','http://xhban.xyz','http://38.76.197.172:16969'],listSelector:'#main .module-item',searchListSelector:'.module-search-item',detailPanSelector:'.module-row-info p'}
+];
+const SEARCH_URL_TEMPLATES=['/index.php/vod/search/page/{p}/wd/{kw}.html','/vodsearch/-------------.html?wd={kw}&page={p}','/index.php/vod/search/wd/{kw}.html','/vodsearch/{kw}----------{p}---.html','/index.php/vod/search.html?wd={kw}','/search.html?wd={kw}'];
+const DOMAIN_CACHE=(()=>{try{return JSON.parse(localStorage.getItem('zgps_domain_cache')||'{}')}catch(e){return {}}})();
+function _saveDomainCache(){try{localStorage.setItem('zgps_domain_cache',JSON.stringify(DOMAIN_CACHE))}catch(e){}}
+const SITE_MIN_GAP=600;
+const _siteLock={},_siteMeta={};
+function _siteM(id){return _siteMeta[id]||(_siteMeta[id]={last:0,backoffUntil:0})}
+function _gateSleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function get(site,path,timeoutSec=16,quiet=false,opts){
+  const sid=site&&site.id;const m=sid?_siteM(sid):null;
+  let attempt=0;
+  for(;;){
+    const prev=_siteLock[sid]||Promise.resolve();
+    let release;const next=new Promise(r=>release=r);if(sid)_siteLock[sid]=next;
+    let result,err;
+    try{
+      await prev;
+      if(m){const wb=Math.max(0,m.backoffUntil-Date.now());if(wb>0)await _gateSleep(wb);const since=Date.now()-m.last;if(since<SITE_MIN_GAP)await _gateSleep(SITE_MIN_GAP-since);m.last=Date.now()}
+      result=await _getInner(site,path,timeoutSec,quiet,opts);
+    }catch(e){err=e}finally{if(sid)release()}
+    if(err){
+      if(m&&/429/.test(err.message)&&attempt<3){attempt++;const delay=Math.min(8000,1200*Math.pow(2,attempt-1));m.backoffUntil=Date.now()+delay;await _gateSleep(delay);continue}
+      throw err;
+    }
+    return result;
+  }
+}
+async function _getInner(site,path,timeoutSec=16,quiet=false,opts){
+  if(path.startsWith('http')){
+    let h=await req(path,timeoutSec,quiet,opts);
+    if(!h||/just a moment|cf-browser|access denied|request was blocked/i.test(h))throw new Error('响应被拦截或为空');
+    let base=path;try{const u=new URL(path);base=u.protocol+'//'+u.host}catch(e){}
+    return{html:h,base};
+  }
+  const domains=site.domains;
+  const tryOne=async(d,to)=>{
+    const base=d.replace(/\/+$/,''),u=base+path;
+    let h=await req(u,to,quiet,opts);
+    if(!h||/just a moment|cf-browser|access denied|request was blocked/i.test(h))throw new Error('域名被拦截或无响应');
+    if(/domain is expired|your domain is expired|此域名|域名.*过期|停放|出售该域名|parked domain|coming soon|已经关站|站点已关闭|网站已关闭|关站维护/i.test(h)
+       &&!/module-item|module-search-item|vod\/detail|mac_url|mac_type|a\.card|res-it|宅男网盘|class="item"|data-date|广播剧|fangkong/i.test(h)){
+      throw new Error('域名已过期、关站或停放');
+    }
+    return{html:h,base,_domain:d};
+  };
+  if(domains.length===1)return await tryOne(domains[0],timeoutSec);
+  const cached=DOMAIN_CACHE[site.id];
+  if(cached&&domains.includes(cached)){
+    try{return await tryOne(cached,Math.min(timeoutSec,10))}catch(e){try{delete DOMAIN_CACHE[site.id];_saveDomainCache()}catch(_e){}}
+  }
+  return new Promise((resolve,reject)=>{
+    let pending=domains.length,lastErr='',settled=false;
+    domains.forEach(d=>{
+      const base=d.replace(/\/+$/,''),u=base+path;
+      req(u,timeoutSec,quiet,opts).then(h=>{
+        if(settled)return;
+        if(h&&!/just a moment|cf-browser|access denied|request was blocked/i.test(h)){settled=true;if(DOMAIN_CACHE[site.id]!==d){DOMAIN_CACHE[site.id]=d;_saveDomainCache()}resolve({html:h,base})}
+        else{lastErr='响应被拦截';if(--pending===0&&!settled)reject(new Error(lastErr||'全部域名失败'))}
+      }).catch(e=>{if(settled)return;lastErr=e.message;if(--pending===0&&!settled)reject(new Error(lastErr||'全部域名失败'))});
+    });
+  });
+}
+/* ============ 标题清洗与网盘识别（天扬聚合同款，精简） ============ */
+function stripHtmlTags(t){return String(t||'').replace(/<[^>]*>/g,'').trim()}
+function stripTitleNoise(t){
+  return String(t||'').replace(/^(?:立即|立刻|马上|火速|超清|高清|蓝光)?(?:播放|观看|看片|点播|追剧)[：:、\s]+/,'')
+    .replace(/(百度云|夸克|阿里云盘|迅雷|网盘)[^】】）)]{0,20}(下载|资源|合集)?\s*$/,'')
+    .replace(/\s*(下载|在线观看|免费观看|完整版|高清版)\s*$/,'').trim();
+}
+function stripPanNoise(t){
+  return String(t||'').replace(/《([^》]+)》[\s\S]*$/,'《$1》').replace(/(百度云网盘|夸克下载|阿里云盘|中字)[\s\S]*$/,'').trim();
+}
+/* ============ 单站搜索 ============ */
+function cardFrom(el,base,site){
+  let a=el.querySelector('a[href*="vod/detail"]')||el.querySelector('a[href]')||el.closest('a[href]')||el,href=a.getAttribute('href')||'';
+  let img=el.querySelector('img');
+  let title=a.getAttribute('title')||(img&&img.getAttribute('alt'))||clean((el.querySelector('.module-item-title,.module-search-item-title,.video-title,.title,.card-tt')||{}).textContent)||clean(a.textContent);
+  title=stripHtmlTags(title);
+  if(site&&site.id==='renren')title=stripPanNoise(title);
+  if(site&&site.id==='mizi'){
+    const raw=String(title||'');
+    const m=raw.match(/《([^》]+)》/);
+    if(m)title=m[1].trim();
+    else title=raw.replace(/^\[[^\]]*\]/,'').replace(/（\d{4}）[\s\S]*$/,'').replace(/\(\d{4}\)[\s\S]*$/,'').trim();
+  }
+  let picRaw=imgUrl(img&&(img.getAttribute('data-src')||img.getAttribute('data-original')||img.getAttribute('src'))||'');
+  let pic=picRaw?abs(base,picRaw):'';
+  let remark=clean((el.querySelector('.module-item-note,.module-search-item-note,.video-info,.note,.card-meta')||{}).textContent)||site.name;
+  if(site&&site.id==='mizi')remark='';
+  const cleanTitle=stripTitleNoise(title.replace(/\s+/g,' ')).slice(0,60);
+  return{title:cleanTitle,href:abs(base,href),pic:pic,remark:remark,siteId:site.id,siteName:site.name};
+}
+function _pickSearchEls(d,s){
+  const sels=[s.searchListSelector,'.module-search-item','.module-items .module-item','.module-list .module-item','.stui-vodlist__media','ul.stui-vodlist > li','.stui-vodlist li','.search-list li','.vodlist li','a.card','.grid .card','.module-item'].filter(Boolean);
+  for(const sel of sels){const els=[...d.querySelectorAll(sel)];if(els.length)return els}
+  return [];
+}
+function flarumExtract(text){
+  const t=String(text||'').trim();
+  if(t.charAt(0)==='{'){try{return JSON.parse(t)}catch(e){}}
+  const m=t.match(/<script id="flarum-json-payload"[^>]*>([\s\S]*?)<\/script>/i);
+  if(m){try{const o=JSON.parse(m[1]);if(o&&o.apiDocument)return o.apiDocument}catch(e){}}
+  return null;
+}
+function flarumCards(text,s,base){
+  let data=null;try{data=flarumExtract(text)}catch(e){return []}
+  if(!data||!Array.isArray(data.data))return [];
+  const posts={};
+  (data.included||[]).forEach(i=>{if(i&&i.type==='posts'&&i.id!=null)posts[i.id]=i});
+  const out=[];
+  data.data.forEach(x=>{
+    const a=(x&&x.attributes)||{};
+    const id=x&&x.id;
+    const _raw=String(a.title||'').replace(/\s+/g,' ').trim();
+    const _seg=_raw.split(/[丨｜|]/)[0].trim();
+    const title=stripTitleNoise(_seg.length>=2?_seg:_raw);
+    if(!title||!id)return;
+    const href=abs(base,'/d/'+id);
+    let pic='';
+    const rel=(((x.relationships||{}).firstPost||{}).data)||{};
+    const html=rel.id&&posts[rel.id]?String(((posts[rel.id].attributes)||{}).contentHtml||''):'';
+    if(html){const m=html.match(/<img[^>]+src=["']([^"']+)["']/i);if(m)pic=imgUrl(m[1])||''}
+    const yr=(String(a.title||'').match(/(?:19|20)\d{2}/)||[])[0]||'';
+    out.push({title:title.slice(0,60),href:href,pic:pic,remark:yr||s.name,siteId:s.id,siteName:s.name});
+  });
+  return out;
+}
+async function searchSite(s,q,timeoutSec=16){
+  const ekw=encodeURIComponent(q);
+  if(s.type==='flarum'&&s.searchUrl){
+    let list=[];
+    try{const r=await get(s,s.searchUrl.replace('{keyword}',ekw),timeoutSec,true);list=flarumCards(r.html,s,r.base)}catch(e){list=[]}
+    if(!list.length){
+      try{const r2=await get(s,'/api/discussions?filter%5Bq%5D='+ekw+'&page%5Blimit%5D=20&include=firstPost',timeoutSec,true);list=flarumCards(r2.html,s,r2.base)}catch(e){if(!list.length)throw e}
+    }
+    return list.slice(0,20);
+  }
+  let templates;
+  if(s.searchUrl){templates=[s.searchUrl.replace('{keyword}','{kw}').replace('{page}','{p}')] }
+  else{templates=SEARCH_URL_TEMPLATES.slice(0,2)}
+  let lastErr=null,anyOk=false;
+  for(const tpl of templates){
+    const path=tpl.replace(/\{kw\}/g,ekw).replace(/\{p\}/g,'1');
+    let r;
+    try{r=await get(s,path,timeoutSec,true)}catch(e){lastErr=e;continue}
+    anyOk=true;
+    const d=doc(r.html);
+    const els=_pickSearchEls(d,s);
+    let list=els.map(e=>cardFrom(e,r.base,s)).filter(x=>x.href&&x.title).slice(0,20);
+    if(!list.length&&/pan\.(?:baidu|quark)|aliyundrive|alipan|xunlei|115\.com|123(?:pan)?\.|cloud\.189|drive\.uc|magnet:|\/go\.php\?k=|data-k\s*=|res-it/i.test(r.html||'')){
+      const t=clean((d.querySelector('.pg-hd h1,h1,.res[data-title]')||{}).textContent||'').replace(/^搜索[：:]\s*/,'')||q;
+      const href=abs(r.base,path);
+      list=[{title:t,href:href,pic:'',remark:s.name,siteId:s.id,siteName:s.name}];
+    }
+    if(list.length)return list;
+  }
+  if(!anyOk&&lastErr)throw lastErr;
+  return [];
+}
+async function searchAllSites(keyword,onProgress,onSite){
+  const map=new Map();let done=0;const total=SITES.length;const CONC=5;const jobs=SITES.map(s=>({site:s,q:keyword}));let idx=0;
+  function flush(){if(onProgress)onProgress([...map.values()],done,total)}
+  async function worker(){
+    while(idx<jobs.length){
+      const job=jobs[idx++];if(!job)continue;
+      let list=[];
+      try{list=await searchSite(job.site,job.q,16);list.forEach(x=>{const key=(x.siteId||'')+'|'+x.href;if(!map.has(key))map.set(key,x)})}catch(e){}
+      done++;
+      if(onSite){try{onSite(job.site,list)}catch(e){}}
+      flush();
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(CONC,jobs.length)},()=>worker()));
+  flush();
+  return [...map.values()];
+}
+
+
+</script>
+<script>
+/* ============ go.php 中转解析（天扬聚合同款） ============ */
+</script>
+<script>
+/* ============ 双源配置：顶部 tab 切源，360 默认 ============ */
+const FILT_LABEL={cat:'题材',year:'年份',area:'地区',act:'明星',rank:'排序'};
+const FILT_ORDER=['cat','year','area','act','rank'];
+const YEARS=['全部','2026','2025','2024','2023','2022','2021','2020','2019','2018','2017','2016','2015','2014以前'];
+const GENRES_MOVIE=[{v:'',n:'全部题材'},{v:'18',n:'剧情'},{v:'35',n:'喜剧'},{v:'28',n:'动作'},{v:'878',n:'科幻'},{v:'16',n:'动画'},{v:'80',n:'犯罪'},{v:'9648',n:'悬疑'},{v:'10749',n:'爱情'},{v:'27',n:'恐怖'},{v:'99',n:'纪录'},{v:'10751',n:'家庭'},{v:'12',n:'冒险'},{v:'14',n:'奇幻'},{v:'10752',n:'战争'},{v:'36',n:'历史'}];
+const GENRES_TV=[{v:'',n:'全部题材'},{v:'18',n:'剧情'},{v:'35',n:'喜剧'},{v:'10759',n:'动作冒险'},{v:'16',n:'动画'},{v:'80',n:'犯罪'},{v:'99',n:'纪录'},{v:'10751',n:'家庭'},{v:'10762',n:'儿童'},{v:'9648',n:'悬疑'},{v:'10763',n:'新闻'},{v:'10764',n:'真人秀'},{v:'10765',n:'科幻奇幻'},{v:'10766',n:'肥皂剧'},{v:'10767',n:'脱口秀'},{v:'10768',n:'战争政治'},{v:'37',n:'西部'}];
+const SCORE_OPTS=[{v:'',n:'全部评分'},{v:'7',n:'7分以上'},{v:'8',n:'8分以上'},{v:'9',n:'9分以上'}];
+const LANG_OPTS=[{v:'',n:'全部语言'},{v:'zh',n:'国语'},{v:'en',n:'英语'},{v:'ja',n:'日语'},{v:'ko',n:'韩语'}];
+const SRC360={
+  id:'360',tabName:'360片单',title:'天扬360片单',placeholder:'搜片名',
+  histKey:'zg360_search_history',
+  plats:CLASSES,platKey:'cat',
+  catalogStatus:'正在拉 360 片单…',
+  emptyHtml:'<div style="grid-column:1/-1;color:#999;font-size:14px;padding:20px 0">没有数据，换个频道 / 筛选试试</div>',
+  state:{cat:'1',page:1,pagecount:1,total:0,mode:'catalog',kw:'',list:[],savedPage:1,scrollY:0,filt:{cat:'',year:'',area:'',act:'',rank:'rankhot'}},
+  catalog:function(st,pg){return list360(st.cat,pg,st.filt)},
+  searchPage:null,
+  search:function(kw,page){return search360(kw,page)},
+  onPlatChange:function(st){st.filt={cat:'',year:'',area:'',act:'',rank:'rankhot'}},
+  renderFilters:function(st){
+    const f=FILTERS_360[st.cat]||{};
+    const html=[];
+    FILT_ORDER.forEach(key=>{
+      if(!f[key])return;
+      const opts=f[key].map(o=>{
+        let txt=o.n;
+        if(o.v===''&&key!=='rank')txt='全部'+FILT_LABEL[key];
+        if(key==='year'&&o.v!==''&&o.v!=='lt_year')txt=o.n+'年';
+        return '<option value="'+o.v+'"'+(o.v===st.filt[key]?' selected':'')+'>'+escapeHtml(txt)+'</option>';
+      }).join('');
+      html.push('<select data-fkey="'+key+'">'+opts+'</select>');
+    });
+    $('filters').innerHTML=html.join('');
+  },
+  onFilterChange:function(key,value){SRC360.state.filt[key]=value;loadCatalog(1)}
+};
+const SRCGZ={
+  id:'gz',tabName:'追更片单',title:'天扬片单',placeholder:'天扬搜影',
+  histKey:'zgps_search_history',
+  plats:PLATFORMS,platKey:'plat',
+  catalogStatus:'正在拉 TMDB 片单…',
+  emptyHtml:'<div style="grid-column:1/-1;color:#999;font-size:14px;padding:20px 0">没有数据，换个平台 / 排序 / 类型试试</div>',
+  state:{plat:'gz_domestic',sort:'next_episode',type:'tv',page:1,pagecount:1,total:0,mode:'catalog',kw:'',list:[],savedPage:1,scrollY:0,year:'全部',genre:'',score:'',lang:''},
+  catalog:function(st,pg){return discover(st.plat,pg,st.sort,st.type)},
+  searchPage:function(kw,page){return tmdbSearch(kw,page)},
+  search:function(kw,page){return searchGZ(kw,page)},
+  onPlatChange:function(st){},
+  renderFilters:function(st){
+    const glist=(st.type==='movie')?GENRES_MOVIE:GENRES_TV;
+    const html=[];
+    html.push('<select data-fkey="sort">'+SORTS.map(s=>'<option value="'+s.v+'"'+(s.v===st.sort?' selected':'')+'>'+escapeHtml(s.n)+'</option>').join('')+'</select>');
+    html.push('<select data-fkey="type">'+TYPES.map(s=>'<option value="'+s.v+'"'+(s.v===st.type?' selected':'')+'>'+escapeHtml(s.n)+'</option>').join('')+'</select>');
+    html.push('<select data-fkey="year">'+YEARS.map(y=>'<option value="'+y+'"'+(y===st.year?' selected':'')+'>'+(y==='全部'?'全部年份':y+'年')+'</option>').join('')+'</select>');
+    html.push('<select data-fkey="genre"'+((st.type==='anime'||st.type==='variety')?' disabled':'')+'>'+glist.map(g=>'<option value="'+g.v+'"'+(g.v===st.genre?' selected':'')+'>'+escapeHtml(g.n)+'</option>').join('')+'</select>');
+    html.push('<select data-fkey="score">'+SCORE_OPTS.map(s=>'<option value="'+s.v+'"'+(s.v===st.score?' selected':'')+'>'+escapeHtml(s.n)+'</option>').join('')+'</select>');
+    html.push('<select data-fkey="lang">'+LANG_OPTS.map(s=>'<option value="'+s.v+'"'+(s.v===st.lang?' selected':'')+'>'+escapeHtml(s.n)+'</option>').join('')+'</select>');
+    $('filters').innerHTML=html.join('');
+  },
+  onFilterChange:function(key,value){
+    const st=SRCGZ.state;
+    if(key==='type'){st.type=value;st.genre='';renderFilters();}
+    else st[key]=value;
+    loadCatalog(1);
+  }
+};
+let curSrc=SRC360;
+/* ============ 界面：片单 → 点片 → 盘搜 → 播放（双源共用） ============ */
+let detailFilm=null,detailGen=0,searchGen=0,sheetOpen=false,jsLines={},jsLineOrder=[],jsSelLine=null,jsSelManual=false,jsDone=0,jsTotal=0,topPlayUrl=null,topResolving=false,topResolveGen=0;
+let historyOpen=false,historyBlurTimer=null;
+function getHistory(){try{return JSON.parse(localStorage.getItem(curSrc.histKey)||'[]')}catch(e){return []}}
+function saveHistory(l){try{localStorage.setItem(curSrc.histKey,JSON.stringify(l))}catch(e){}}
+function addHistory(kw){kw=String(kw||'').trim();if(!kw)return;let list=getHistory().filter(i=>i!==kw);list.unshift(kw);if(list.length>12)list=list.slice(0,12);saveHistory(list);renderHistory()}
+function renderHistory(){
+  const list=getHistory();
+  $('historyBox').style.display=(historyOpen&&list.length)?'block':'none';
+  $('historyChips').innerHTML=list.map((kw,i)=>'<button class="history-chip" data-i="'+i+'"><span>'+escapeHtml(kw)+'</span><span class="x" data-del="'+i+'">×</span></button>').join('');
+  $('historyChips').querySelectorAll('.history-chip').forEach(ch=>{
+    ch.onclick=(e)=>{
+      const del=e.target.closest?e.target.closest('[data-del]'):null;
+      if(del){e.stopPropagation();clearTimeout(historyBlurTimer);historyOpen=true;const idx=parseInt(del.dataset.del,10);const l=getHistory();l.splice(idx,1);saveHistory(l);renderHistory();return}
+      const kw=list[parseInt(ch.dataset.i,10)];
+      if(kw){historyOpen=false;$('kw').value=kw;doSearch()}
+    };
+  });
+}
+function $(id){return document.getElementById(id)}
+function setStatus(t){$('status').textContent=t||''}
+function renderSrcTabs(){
+  $('srcTabs').innerHTML='<button data-src="360" class="'+(curSrc.id==='360'?'on':'')+'">360片单</button><button data-src="gz" class="'+(curSrc.id==='gz'?'on':'')+'">追更片单</button>';
+  $('srcTabs').querySelectorAll('button').forEach(b=>{b.onclick=()=>switchSrc(b.dataset.src)});
+}
+function applySrcUI(){
+  document.title=curSrc.title;
+  $('brandName').textContent=curSrc.title;
+  $('kw').placeholder=curSrc.placeholder;
+  renderSrcTabs();renderPlats();renderFilters();renderHistory();
+}
+function restoreCatalog(){
+  const st=curSrc.state;
+  if(st.mode!=='catalog'||!st.list.length)return false;
+  renderGrid(st.list,false);
+  $('btnMore').style.display=(st.page<st.pagecount)?'block':'none';
+  setStatus('共 '+st.total+' 条 · 第 '+st.page+' / '+st.pagecount+' 页');
+  if(st.scrollY)window.scrollTo(0,st.scrollY);
+  return true;
+}
+function switchSrc(id){
+  if(id===curSrc.id)return;
+  searchGen++;
+  if(sheetOpen)hideSheet();
+  curSrc.state.scrollY=window.scrollY||document.documentElement.scrollTop||0;
+  curSrc=(id==='gz')?SRCGZ:SRC360;
+  applySrcUI();
+  if(!restoreCatalog())loadCatalog(1);
+}
+function switchSrcSilent(id){
+  if(id===curSrc.id)return;
+  searchGen++;
+  if(sheetOpen)hideSheet();
+  curSrc=(id==='gz')?SRCGZ:SRC360;
+  applySrcUI();
+}
+function renderPlats(){
+  const st=curSrc.state;
+  $('plats').innerHTML=curSrc.plats.map(p=>'<button data-id="'+p.id+'" class="'+(p.id===st[curSrc.platKey]?'on':'')+'">'+escapeHtml(p.name)+'</button>').join('');
+  $('plats').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    st[curSrc.platKey]=b.dataset.id;
+    curSrc.onPlatChange(st);
+    renderPlats();renderFilters();loadCatalog(1);
+  });
+}
+function renderFilters(){
+  curSrc.renderFilters(curSrc.state);
+}
+function renderGrid(list,append){
+  if(!append)$('grid').innerHTML='';
+  if(!list.length&&!append){$('grid').innerHTML=curSrc.emptyHtml;return}
+  const html=list.map((v,i)=>{
+    const idx=append?curSrc.state.list.length-list.length+i:i;
+    const pic=v.pic?'<img src="'+escapeHtml(v.pic)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'<div class="noimg">无图</div>';
+    return '<div class="card" data-idx="'+idx+'"><div class="poster">'+pic+'</div><div class="meta"><div class="name">'+escapeHtml(v.name)+'</div><div class="src">'+escapeHtml(v.remarks||'')+'</div></div></div>';
+  }).join('');
+  $('grid').insertAdjacentHTML('beforeend',html);
+  $('grid').querySelectorAll('.card').forEach(c=>{
+    if(c.dataset.bound)return;c.dataset.bound='1';
+    c.onclick=()=>openDetail(curSrc.state.list[parseInt(c.dataset.idx,10)]);
+  });
+}
+let catalogSeq=0;
+async function loadCatalog(page){
+  searchGen++;
+  const st=curSrc.state;
+  const p=page||1;
+  const seq=++catalogSeq;
+  st.mode='catalog';st.page=p;
+  setStatus(curSrc.catalogStatus);
+  $('btnMore').style.display='none';
+  try{
+    const r=await curSrc.catalog(st,p);
+    if(seq!==catalogSeq)return; // 已有更新的加载在途，这次结果丢弃（防快切筛选/翻页时旧结果覆盖新列表）
+    st.pagecount=r.pagecount||1;st.total=r.total||0;
+    if(p===1)st.list=r.list;else st.list=st.list.concat(r.list);
+    renderGrid(r.list,p>1);
+    $('btnMore').style.display=(st.page<st.pagecount)?'block':'none';
+    setStatus('共 '+r.total+' 条 · 第 '+p+' / '+st.pagecount+' 页');
+  }catch(e){
+    if(seq!==catalogSeq)return;
+    setStatus('片单拉取失败：'+e.message);
+    if(p===1)renderGrid([]);
+  }
+}
+async function search360(kw,page){
+  const st=SRC360.state;
+  st.mode='search';st.kw=kw;st.page=1;st.pagecount=1;
+  const gen=++searchGen;
+  setStatus('正在 '+SITES.length+' 个盘搜站搜「'+kw+'」…');
+  $('btnMore').style.display='none';
+  const groups=[];const byKey={};const seen={};
+  function sortGroups(){groups.sort((a,b)=>(a._wanou-b._wanou)||(b.sources.length-a.sources.length))}
+  function mergeCards(list){
+    list.forEach(c=>{
+      const dk=(c.siteId||'')+'|'+c.href;if(seen[dk])return;seen[dk]=1;
+      const key=coreTitle(c.title||'').replace(/\s+/g,'')||String(c.title||'').replace(/\s+/g,'');
+      if(!byKey[key]){byKey[key]={name:c.title||key,pic:'',remarks:'',sources:[],sites:[],isPanGroup:true,_wanou:1};groups.push(byKey[key])}
+      const g=byKey[key];
+      g.sources.push(c);
+      if(!g.pic&&c.pic)g.pic=c.pic;
+      if(g.sites.indexOf(c.siteName)<0)g.sites.push(c.siteName);
+      g._wanou=g.sources.some(s=>s.siteId==='wanou')?0:1;
+      g.remarks=(g._wanou===0?'玩偶 · ':'')+g.sources.length+' 条 · '+g.sites.join(' / ');
+    });
+  }
+  try{
+    await searchAllSites(kw,(arr,done,total)=>{
+      if(gen!==searchGen)return;
+      setStatus('已搜 '+done+' / '+total+' 站 · 已出 '+groups.length+' 部…');
+    },(site,list)=>{
+      if(gen!==searchGen)return;
+      mergeCards(list);
+      sortGroups();
+      st.list=groups;
+      renderGrid(groups,false);
+    });
+    if(gen!==searchGen)return;
+    if(!groups.length){st.list=[];renderGrid([]);setStatus(SITES.length+' 个站都没搜到「'+kw+'」，换个片名试试');return}
+    sortGroups();
+    st.list=groups;
+    renderGrid(groups,false);
+    setStatus('搜到 '+groups.length+' 部 · 点片后自动进详情取网盘');
+  }catch(e){
+    if(gen!==searchGen)return;
+    setStatus('搜索失败：'+e.message);
+    renderGrid([]);
+  }
+}
+async function searchGZ(kw,page){
+  searchGen++;
+  const st=SRCGZ.state;
+  st.mode='search';st.kw=kw;st.page=page||1;
+  setStatus('正在 TMDB 搜「'+kw+'」…');
+  $('btnMore').style.display='none';
+  try{
+    const r=await tmdbSearch(kw,st.page);
+    st.pagecount=r.pagecount||1;st.total=r.total||0;st.list=r.list;
+    renderGrid(r.list,false);
+    $('btnMore').style.display=(st.page<st.pagecount)?'block':'none';
+    setStatus('搜到 '+r.total+' 条 · 第 '+st.page+' / '+st.pagecount+' 页 · 点片后自动盘搜');
+  }catch(e){
+    setStatus('搜索失败：'+e.message);
+    renderGrid([]);
+  }
+}
+async function doSearch(){
+  const kw=$('kw').value.trim();
+  if(!kw){toast('先输入片名');return}
+  const st=curSrc.state;
+  if(st.mode==='catalog')st.savedPage=st.page;
+  historyOpen=false;addHistory(kw);
+  try{history.pushState({zgps:'search',kw:kw,src:curSrc.id},'')}catch(e){}
+  await curSrc.search(kw,1);
+}
+async function loadMore(){
+  const st=curSrc.state;
+  if(st.mode==='search'&&!curSrc.searchPage)return;
+  if(st.page>=st.pagecount)return;
+  st.page++;
+  setStatus('正在拉第 '+st.page+' 页…');
+  try{
+    let r;
+    if(st.mode==='search')r=await curSrc.searchPage(st.kw,st.page);
+    else r=await curSrc.catalog(st,st.page);
+    st.pagecount=r.pagecount||st.page;st.total=r.total||st.total;st.list=st.list.concat(r.list);
+    renderGrid(r.list,true);
+    $('btnMore').style.display=(st.page<st.pagecount)?'block':'none';
+    setStatus('第 '+st.page+' / '+st.pagecount+' 页');
+  }catch(e){st.page--;setStatus('加载失败：'+e.message)}
+}
+function coreTitle(name){
+  return String(name||'').replace(/《/g,'').replace(/》/g,'').replace(/（\d{4}）/g,'').replace(/\(\d{4}\)/g,'').replace(/第[一二三四五六七八九十\d]+季/g,'').replace(/S\d+/gi,'').trim();
+}
+/* ============ 详情页：简介补取 + 调 py 源取播放线路（流式） ============ */
+async function openDetail(film){
+  if(!film)return;
+  detailFilm=film;detailGen++;
+  const gen=detailGen;
+  $('dtBox').innerHTML='<div class="dt-hero">'+(film.pic?'<div class="dt-bg" style="background-image:url(&quot;'+escapeHtml(film.pic)+'&quot;)"></div>':'')+'<div class="dt-top">'+(film.pic?'<img class="dt-poster" src="'+escapeHtml(film.pic)+'">':'')+'<div class="dt-head"><h2>'+escapeHtml(film.name)+'</h2><div class="m">'+escapeHtml(film.remarks||'')+'</div></div></div></div><button class="top-play" id="btnTopPlay" disabled>正在取线路…</button><div class="dt-desc" id="dtDesc">正在读简介…</div>';
+  const tp=$('btnTopPlay');if(tp)tp.onclick=playTopEpisode;
+  $('panList').innerHTML='';$('panFilters').innerHTML='';jsLines={};jsLineOrder=[];jsSelLine=null;jsSelManual=false;jsDone=0;jsTotal=0;topPlayUrl=null;topResolving=false;topResolveGen++;
+  $('panStatus').textContent='正在调 py 源取播放线路…';
+  $('panTitle').textContent='播放线路';
+  $('sheet').classList.add('active');sheetOpen=true;document.body.style.overflow='hidden';document.documentElement.style.overflow='hidden';try{if(!history.state||history.state.zgps!=='detail')history.pushState({zgps:'detail'},'')}catch(e){}
+  // 详情补简介（不阻塞线路）：360 用 detail360，追更用 tmdbDetail；搜索结果只显示来源
+  if(film.isPanGroup){
+    const el=document.getElementById('dtDesc');
+    if(el)el.textContent='来自盘搜站：'+(film.sites||[]).join(' / ');
+  }else if(film.catid&&film.ent_id){
+    detail360(film.catid,film.ent_id).then(info=>{
+      if(gen!==detailGen)return;
+      if(!info||!info.name)return;
+      const el=document.getElementById('dtDesc');
+      const meta=[];
+      if(info.type_name)meta.push(info.type_name);
+      if(info.year)meta.push(info.year);
+      if(info.area)meta.push(info.area);
+      if(info.score)meta.push('⭐'+info.score);
+      if(info.platforms)meta.push(info.platforms);
+      if(el)el.textContent=(info.desc||'暂无简介')+((info.director||info.actor)?('（导演：'+(info.director||'')+'；主演：'+(info.actor||'')+'）'):'');
+      detailFilm=Object.assign({},film,{desc:info.desc,genres:meta.join(' · '),year:info.year||film.year,remarks:meta.join(' · ')||film.remarks});
+    }).catch(e=>{});
+  }else if(film.media&&film.id){
+    tmdbDetail(film.media,film.id).then(info=>{
+      if(gen!==detailGen)return;
+      const desc=info.overview||'';
+      const genres=(info.genres||[]).map(g=>g.name).join(' / ');
+      const d=info.first_air_date||info.release_date||'';
+      const el=document.getElementById('dtDesc');
+      if(el)el.textContent=desc||'暂无简介';
+      detailFilm=Object.assign({},film,{desc:desc,genres:genres,year:d?d.slice(0,4):film.year});
+    }).catch(e=>{});
+  }
+  // 播放线路：六组解析写在页面自己里面，六组并行、先回先出（带 gen 守卫）
+  loadJsLines(film,gen);
+}
+/* ============ 六组解析（xnxx 式：解析写在页面自己里面，不调 py） ============ */
+/* 纯 JS 密码学：MD5 / SHA1 / AES(CBC+ECB) / RSA(BigInt)，不依赖 WebCrypto；
+   六组适配器（瓜子/金牌/独播库/荐片/茶杯狐/电影天堂）原样照抄 tyys.py 的规则。 */
+function utf8Encode(s){return new TextEncoder().encode(String(s==null?'':s))}
+function utf8Decode(b,fatal){try{return new TextDecoder('utf-8',{fatal:!!fatal}).decode(b)}catch(e){if(fatal)throw e;return new TextDecoder('utf-8').decode(b)}}
+function bytesToHex(b){let s='';for(let i=0;i<b.length;i++)s+=('0'+b[i].toString(16)).slice(-2);return s}
+function hexToBytes(h){h=String(h||'').replace(/\s+/g,'');const out=new Uint8Array(Math.floor(h.length/2));for(let i=0;i<out.length;i++)out[i]=parseInt(h.substr(i*2,2),16);return out}
+function b64encodeBytes(b){
+  const T='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let s='';
+  for(let i=0;i<b.length;i+=3){
+    const n=((b[i]<<16)|((i+1<b.length?b[i+1]:0)<<8)|(i+2<b.length?b[i+2]:0));
+    s+=T[(n>>18)&63]+T[(n>>12)&63]+(i+1<b.length?T[(n>>6)&63]:'=')+(i+2<b.length?T[n&63]:'=');
+  }
+  return s;
+}
+function b64decodeStrict(s){
+  s=String(s||'');
+  if(s.length%4!==0||/[^A-Za-z0-9+/=]/.test(s))return null;
+  const T='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let pad=0;if(s.charAt(s.length-1)==='=')pad++;if(s.charAt(s.length-2)==='=')pad++;
+  if(/=/.test(s.slice(0,s.length-pad)))return null;
+  const out=new Uint8Array(Math.floor(s.length*3/4)-pad);
+  let o=0;
+  for(let i=0;i<s.length;i+=4){
+    const n=(T.indexOf(s[i])<<18)|(T.indexOf(s[i+1])<<12)|((s[i+2]==='='?0:T.indexOf(s[i+2]))<<6)|(s[i+3]==='='?0:T.indexOf(s[i+3]));
+    if(o<out.length)out[o++]=(n>>16)&255;
+    if(o<out.length)out[o++]=(n>>8)&255;
+    if(o<out.length)out[o++]=n&255;
+  }
+  return out;
+}
+/* Python urllib.parse.quote 等价：只放行 A-Za-z0-9_.-~ 与 safe 里的字符，其余按 UTF-8 百分号编码 */
+function pyQuote(str,safe){
+  safe=safe||'';
+  const b=utf8Encode(str);
+  let out='';
+  for(let i=0;i<b.length;i++){
+    const c=b[i],ch=String.fromCharCode(c);
+    if((c>=0x41&&c<=0x5A)||(c>=0x61&&c<=0x7A)||(c>=0x30&&c<=0x39)||ch==='_'||ch==='.'||ch==='-'||ch==='~'||safe.indexOf(ch)>=0)out+=ch;
+    else out+='%'+('0'+c.toString(16).toUpperCase()).slice(-2);
+  }
+  return out;
+}
+/* Python urllib.parse.unquote 等价：非法 % 序列原样保留，不抛错 */
+function pyUnquote(str){
+  str=String(str==null?'':str);
+  const bytes=[];
+  for(let i=0;i<str.length;){
+    if(str[i]==='%'&&i+2<str.length&&/[0-9A-Fa-f]{2}/.test(str.slice(i+1,i+3))){bytes.push(parseInt(str.slice(i+1,i+3),16));i+=3}
+    else{const c=str.charCodeAt(i);if(c<0x80)bytes.push(c);else{const eb=utf8Encode(str[i]);for(let j=0;j<eb.length;j++)bytes.push(eb[j])}i++}
+  }
+  return utf8Decode(new Uint8Array(bytes),false);
+}
+function md5Hex(str){
+  const K=[0xd76aa478,0xe8c7b756,0x242070db,0xc1bdceee,0xf57c0faf,0x4787c62a,0xa8304613,0xfd469501,0x698098d8,0x8b44f7af,0xffff5bb1,0x895cd7be,0x6b901122,0xfd987193,0xa679438e,0x49b40821,0xf61e2562,0xc040b340,0x265e5a51,0xe9b6c7aa,0xd62f105d,0x02441453,0xd8a1e681,0xe7d3fbc8,0x21e1cde6,0xc33707d6,0xf4d50d87,0x455a14ed,0xa9e3e905,0xfcefa3f8,0x676f02d9,0x8d2a4c8a,0xfffa3942,0x8771f681,0x6d9d6122,0xfde5380c,0xa4beea44,0x4bdecfa9,0xf6bb4b60,0xbebfbc70,0x289b7ec6,0xeaa127fa,0xd4ef3085,0x04881d05,0xd9d4d039,0xe6db99e5,0x1fa27cf8,0xc4ac5665,0xf4292244,0x432aff97,0xab9423a7,0xfc93a039,0x655b59c3,0x8f0ccc92,0xffeff47d,0x85845dd1,0x6fa87e4f,0xfe2ce6e0,0xa3014314,0x4e0811a1,0xf7537e82,0xbd3af235,0x2ad7d2bb,0xeb86d391];
+  const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  const msg=utf8Encode(str);
+  const bitLen=msg.length*8;
+  const totalLen=(((msg.length+9+63)>>6)<<6);
+  const buf=new Uint8Array(totalLen);
+  buf.set(msg,0);buf[msg.length]=0x80;
+  const dv=new DataView(buf.buffer);
+  dv.setUint32(totalLen-8,bitLen>>>0,true);
+  dv.setUint32(totalLen-4,Math.floor(bitLen/0x100000000),true);
+  let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  function rol(x,c){return (x<<c)|(x>>>(32-c))}
+  for(let off=0;off<totalLen;off+=64){
+    const M=[];for(let i=0;i<16;i++)M.push(dv.getUint32(off+i*4,true));
+    let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){
+      let F,g;
+      if(i<16){F=(B&C)|((~B)&D);g=i}
+      else if(i<32){F=(D&B)|((~D)&C);g=(5*i+1)%16}
+      else if(i<48){F=B^C^D;g=(3*i+5)%16}
+      else{F=C^(B|(~D));g=(7*i)%16}
+      F=(F+A+K[i]+M[g])>>>0;
+      A=D;D=C;C=B;B=(B+rol(F,S[i]))>>>0;
+    }
+    a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0;
+  }
+  function leHex(x){return ('0'+(x&0xff).toString(16)).slice(-2)+('0'+((x>>8)&0xff).toString(16)).slice(-2)+('0'+((x>>16)&0xff).toString(16)).slice(-2)+('0'+((x>>24)&0xff).toString(16)).slice(-2)}
+  return leHex(a0)+leHex(b0)+leHex(c0)+leHex(d0);
+}
+function sha1Hex(str){
+  const msg=utf8Encode(str);
+  const bitLen=msg.length*8;
+  const totalLen=(((msg.length+9+63)>>6)<<6);
+  const buf=new Uint8Array(totalLen);
+  buf.set(msg,0);buf[msg.length]=0x80;
+  const dv=new DataView(buf.buffer);
+  dv.setUint32(totalLen-8,Math.floor(bitLen/0x100000000),false);
+  dv.setUint32(totalLen-4,bitLen>>>0,false);
+  let h0=0x67452301,h1=0xEFCDAB89,h2=0x98BADCFE,h3=0x10325476,h4=0xC3D2E1F0;
+  function rol(x,c){return (x<<c)|(x>>>(32-c))}
+  for(let off=0;off<totalLen;off+=64){
+    const W=[];for(let i=0;i<16;i++)W.push(dv.getUint32(off+i*4,false));
+    for(let i=16;i<80;i++)W.push(rol(W[i-3]^W[i-8]^W[i-14]^W[i-16],1));
+    let a=h0,b=h1,c=h2,d=h3,e=h4;
+    for(let i=0;i<80;i++){
+      let f,k;
+      if(i<20){f=(b&c)|((~b)&d);k=0x5A827999}
+      else if(i<40){f=b^c^d;k=0x6ED9EBA1}
+      else if(i<60){f=(b&c)|(b&d)|(c&d);k=0x8F1BBCDC}
+      else{f=b^c^d;k=0xCA62C1D6}
+      const t=(rol(a,5)+f+e+k+W[i])>>>0;
+      e=d;d=c;c=rol(b,30);b=a;a=t;
+    }
+    h0=(h0+a)>>>0;h1=(h1+b)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;h4=(h4+e)>>>0;
+  }
+  function hx(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}
+  return hx(h0)+hx(h1)+hx(h2)+hx(h3)+hx(h4);
+}
+
+/* ---- AES（分组密码；CBC 与 ECB 共用） ---- */
+const AES_SBOX=[0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16];
+const AES_INV_SBOX=[0x52,0x09,0x6a,0xd5,0x30,0x36,0xa5,0x38,0xbf,0x40,0xa3,0x9e,0x81,0xf3,0xd7,0xfb,0x7c,0xe3,0x39,0x82,0x9b,0x2f,0xff,0x87,0x34,0x8e,0x43,0x44,0xc4,0xde,0xe9,0xcb,0x54,0x7b,0x94,0x32,0xa6,0xc2,0x23,0x3d,0xee,0x4c,0x95,0x0b,0x42,0xfa,0xc3,0x4e,0x08,0x2e,0xa1,0x66,0x28,0xd9,0x24,0xb2,0x76,0x5b,0xa2,0x49,0x6d,0x8b,0xd1,0x25,0x72,0xf8,0xf6,0x64,0x86,0x68,0x98,0x16,0xd4,0xa4,0x5c,0xcc,0x5d,0x65,0xb6,0x92,0x6c,0x70,0x48,0x50,0xfd,0xed,0xb9,0xda,0x5e,0x15,0x46,0x57,0xa7,0x8d,0x9d,0x84,0x90,0xd8,0xab,0x00,0x8c,0xbc,0xd3,0x0a,0xf7,0xe4,0x58,0x05,0xb8,0xb3,0x45,0x06,0xd0,0x2c,0x1e,0x8f,0xca,0x3f,0x0f,0x02,0xc1,0xaf,0xbd,0x03,0x01,0x13,0x8a,0x6b,0x3a,0x91,0x11,0x41,0x4f,0x67,0xdc,0xea,0x97,0xf2,0xcf,0xce,0xf0,0xb4,0xe6,0x73,0x96,0xac,0x74,0x22,0xe7,0xad,0x35,0x85,0xe2,0xf9,0x37,0xe8,0x1c,0x75,0xdf,0x6e,0x47,0xf1,0x1a,0x71,0x1d,0x29,0xc5,0x89,0x6f,0xb7,0x62,0x0e,0xaa,0x18,0xbe,0x1b,0xfc,0x56,0x3e,0x4b,0xc6,0xd2,0x79,0x20,0x9a,0xdb,0xc0,0xfe,0x78,0xcd,0x5a,0xf4,0x1f,0xdd,0xa8,0x33,0x88,0x07,0xc7,0x31,0xb1,0x12,0x10,0x59,0x27,0x80,0xec,0x5f,0x60,0x51,0x7f,0xa9,0x19,0xb5,0x4a,0x0d,0x2d,0xe5,0x7a,0x9f,0x93,0xc9,0x9c,0xef,0xa0,0xe0,0x3b,0x4d,0xae,0x2a,0xf5,0xb0,0xc8,0xeb,0xbb,0x3c,0x83,0x53,0x99,0x61,0x17,0x2b,0x04,0x7e,0xba,0x77,0xd6,0x26,0xe1,0x69,0x14,0x63,0x55,0x21,0x0c,0x7d];
+const AES_RCON=[0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80,0x1b,0x36,0x6c,0xd8,0xab,0x4d,0x9a];
+function aesGmul(a,b){let p=0;for(let i=0;i<8;i++){if(b&1)p^=a;const hi=a&0x80;a=(a<<1)&0xff;if(hi)a^=0x1b;b>>=1}return p}
+function aesKeyExpand(key){
+  const Nk=key.length/4,Nr=Nk+6,w=[];
+  for(let i=0;i<Nk;i++)w.push(((key[4*i]<<24)|(key[4*i+1]<<16)|(key[4*i+2]<<8)|key[4*i+3])>>>0);
+  for(let i=Nk;i<4*(Nr+1);i++){
+    let t=w[i-1];
+    if(i%Nk===0){
+      t=(((t<<8)|(t>>>24))>>>0);
+      t=(((AES_SBOX[(t>>>24)&0xff]<<24)|(AES_SBOX[(t>>>16)&0xff]<<16)|(AES_SBOX[(t>>>8)&0xff]<<8)|AES_SBOX[t&0xff])^(AES_RCON[i/Nk-1]<<24))>>>0;
+    }else if(Nk>6&&i%Nk===4){
+      t=((AES_SBOX[(t>>>24)&0xff]<<24)|(AES_SBOX[(t>>>16)&0xff]<<16)|(AES_SBOX[(t>>>8)&0xff]<<8)|AES_SBOX[t&0xff])>>>0;
+    }
+    w.push((w[i-Nk]^t)>>>0);
+  }
+  return {w:w,Nr:Nr};
+}
+function aesEncryptBlock(ek,block){
+  const Nr=ek.Nr,w=ek.w;let s=Array.from(block);
+  function ark(r){for(let c=0;c<4;c++){const wd=w[r*4+c];s[4*c]^=(wd>>>24)&0xff;s[4*c+1]^=(wd>>>16)&0xff;s[4*c+2]^=(wd>>>8)&0xff;s[4*c+3]^=wd&0xff}}
+  function sub(){for(let i=0;i<16;i++)s[i]=AES_SBOX[s[i]]}
+  function shift(){const t=s.slice();for(let r=1;r<4;r++)for(let c=0;c<4;c++)s[r+4*c]=t[r+4*((c+r)%4)]}
+  function mix(){for(let c=0;c<4;c++){const i=4*c,a0=s[i],a1=s[i+1],a2=s[i+2],a3=s[i+3];s[i]=aesGmul(a0,2)^aesGmul(a1,3)^a2^a3;s[i+1]=a0^aesGmul(a1,2)^aesGmul(a2,3)^a3;s[i+2]=a0^a1^aesGmul(a2,2)^aesGmul(a3,3);s[i+3]=aesGmul(a0,3)^a1^a2^aesGmul(a3,2)}}
+  ark(0);
+  for(let r=1;r<Nr;r++){sub();shift();mix();ark(r)}
+  sub();shift();ark(Nr);
+  return s;
+}
+function aesDecryptBlock(ek,block){
+  const Nr=ek.Nr,w=ek.w;let s=Array.from(block);
+  function ark(r){for(let c=0;c<4;c++){const wd=w[r*4+c];s[4*c]^=(wd>>>24)&0xff;s[4*c+1]^=(wd>>>16)&0xff;s[4*c+2]^=(wd>>>8)&0xff;s[4*c+3]^=wd&0xff}}
+  function invSub(){for(let i=0;i<16;i++)s[i]=AES_INV_SBOX[s[i]]}
+  function invShift(){const t=s.slice();for(let r=1;r<4;r++)for(let c=0;c<4;c++)s[r+4*c]=t[r+4*((c-r+4)%4)]}
+  function invMix(){for(let c=0;c<4;c++){const i=4*c,a0=s[i],a1=s[i+1],a2=s[i+2],a3=s[i+3];s[i]=aesGmul(a0,14)^aesGmul(a1,11)^aesGmul(a2,13)^aesGmul(a3,9);s[i+1]=aesGmul(a0,9)^aesGmul(a1,14)^aesGmul(a2,11)^aesGmul(a3,13);s[i+2]=aesGmul(a0,13)^aesGmul(a1,9)^aesGmul(a2,14)^aesGmul(a3,11);s[i+3]=aesGmul(a0,11)^aesGmul(a1,13)^aesGmul(a2,9)^aesGmul(a3,14)}}
+  ark(Nr);
+  for(let r=Nr-1;r>=1;r--){invShift();invSub();ark(r);invMix()}
+  invShift();invSub();ark(0);
+  return s;
+}
+function aesCbcEncrypt(key,iv,data){
+  const ek=aesKeyExpand(key);
+  const padLen=16-(data.length%16);
+  const buf=new Uint8Array(data.length+padLen);buf.set(data,0);
+  for(let i=0;i<padLen;i++)buf[data.length+i]=padLen;
+  const out=new Uint8Array(buf.length);let prev=Array.from(iv);
+  for(let off=0;off<buf.length;off+=16){
+    const blk=[];for(let i=0;i<16;i++)blk.push(buf[off+i]^prev[i]);
+    const enc=aesEncryptBlock(ek,blk);out.set(enc,off);prev=enc;
+  }
+  return out;
+}
+function aesCbcDecrypt(key,iv,data){
+  if(!data||data.length===0||data.length%16!==0)return null;
+  const ek=aesKeyExpand(key);
+  const out=new Uint8Array(data.length);let prev=Array.from(iv);
+  for(let off=0;off<data.length;off+=16){
+    const blk=Array.from(data.slice(off,off+16));
+    const dec=aesDecryptBlock(ek,blk);
+    for(let i=0;i<16;i++)out[off+i]=dec[i]^prev[i];
+    prev=blk;
+  }
+  const padLen=out[out.length-1];
+  if(padLen<1||padLen>16)return null;
+  for(let i=0;i<padLen;i++)if(out[out.length-1-i]!==padLen)return null;
+  return out.slice(0,out.length-padLen);
+}
+function aesEcbDecrypt(key,data){
+  if(!data||data.length===0||data.length%16!==0)return null;
+  const ek=aesKeyExpand(key);
+  const out=new Uint8Array(data.length);
+  for(let off=0;off<data.length;off+=16){
+    const dec=aesDecryptBlock(ek,Array.from(data.slice(off,off+16)));
+    out.set(dec,off);
+  }
+  const padLen=out[out.length-1];
+  if(padLen<1||padLen>16)return null;
+  for(let i=0;i<padLen;i++)if(out[out.length-1-i]!==padLen)return null;
+  return out.slice(0,out.length-padLen);
+}
+/* ---- RSA（BigInt；PKCS#1 v1.5 加解密） ---- */
+function bytesToBigInt(b){let n=0n;for(let i=0;i<b.length;i++)n=(n<<8n)|BigInt(b[i]);return n}
+function bigIntToBytes(n,len){const out=new Uint8Array(len);for(let i=len-1;i>=0;i--){out[i]=Number(n&0xffn);n>>=8n}return out}
+function modPow(base,exp,mod){let r=1n;base%=mod;while(exp>0n){if(exp&1n)r=(r*base)%mod;base=(base*base)%mod;exp>>=1n}return r}
+function derRead(buf,off){let i=off;const tag=buf[i++];let len=buf[i++];if(len&0x80){const n=len&0x7f;len=0;for(let j=0;j<n;j++)len=(len<<8)|buf[i++]}return {tag:tag,len:len,valOff:i}}
+function derItems(seqBytes){const items=[];let off=0;while(off<seqBytes.length){const r=derRead(seqBytes,off);items.push({tag:r.tag,bytes:seqBytes.slice(r.valOff,r.valOff+r.len)});off=r.valOff+r.len}return items}
+function stripLeadingZero(b){let i=0;while(i<b.length-1&&b[i]===0)i++;return b.slice(i)}
+function parseSpkiPublicKey(b64){
+  const der=b64decodeStrict(b64);if(!der)return null;
+  const top=derRead(der,0);if(top.tag!==0x30)return null;
+  const items=derItems(der.slice(top.valOff,top.valOff+top.len));
+  if(items.length<2)return null;
+  const bitstr=items[1].bytes;
+  if(bitstr.length<2||bitstr[0]!==0)return null;
+  const inner=bitstr.slice(1);
+  const it=derRead(inner,0);if(it.tag!==0x30)return null;
+  const nums=derItems(inner.slice(it.valOff,it.valOff+it.len));
+  if(nums.length<2)return null;
+  return {n:bytesToBigInt(stripLeadingZero(nums[0].bytes)),e:bytesToBigInt(stripLeadingZero(nums[1].bytes))};
+}
+function parsePkcs1PrivateKey(pem){
+  /* 注意：tyys.py 里这把私钥 PEM 头写的是 RSA PRIVATE KEY，但 DER 实为 PKCS#8
+     PrivateKeyInfo（SEQ{version, algId, OCTET STRING{RSAPrivateKey}}），
+     PyCryptodome 的 import_key 两种都认；这里两种结构都支持。
+     另注意它与上面的公钥不是同一对：公钥是服务器的（用来加密请求），
+     私钥是客户端的（用来解密响应），模数不同是设计如此，不是配错。 */
+  const b64=String(pem||'').replace(/-----[^-]+-----/g,'').replace(/\s+/g,'');
+  const der=b64decodeStrict(b64);if(!der)return null;
+  const top=derRead(der,0);if(top.tag!==0x30)return null;
+  let items=derItems(der.slice(top.valOff,top.valOff+top.len));
+  if(items.length===3&&items[2].tag===0x04){
+    const inner=items[2].bytes;
+    const it=derRead(inner,0);
+    if(it.tag!==0x30)return null;
+    items=derItems(inner.slice(it.valOff,it.valOff+it.len));
+  }
+  if(items.length<9)return null;
+  const bi=function(i){return bytesToBigInt(stripLeadingZero(items[i].bytes))};
+  return {n:bi(1),e:bi(2),d:bi(3),p:bi(4),q:bi(5),dp:bi(6),dq:bi(7),qinv:bi(8)};
+}
+function rsaKeyLen(pub){return Math.ceil(pub.n.toString(2).length/8)}
+function randNonZeroBytes(len){
+  const out=new Uint8Array(len);
+  if(typeof crypto!=='undefined'&&crypto.getRandomValues){
+    crypto.getRandomValues(out);
+    for(let i=0;i<len;i++){while(out[i]===0){const t=new Uint8Array(1);crypto.getRandomValues(t);out[i]=t[0]}}
+  }else{
+    for(let i=0;i<len;i++){let v=0;while(v===0)v=Math.floor(Math.random()*255)+1;out[i]=v}
+  }
+  return out;
+}
+function rsaEncryptPkcs1v15(pub,data){
+  const k=rsaKeyLen(pub);
+  if(data.length>k-11)return null;
+  const psLen=k-data.length-3;
+  const ps=randNonZeroBytes(psLen);
+  const em=new Uint8Array(k);em[0]=0;em[1]=2;em.set(ps,2);em[2+psLen]=0;em.set(data,3+psLen);
+  const c=modPow(bytesToBigInt(em),pub.e,pub.n);
+  return bigIntToBytes(c,k);
+}
+function rsaDecryptPkcs1v15(priv,cipher){
+  const k=rsaKeyLen(priv);
+  if(!cipher||cipher.length!==k)return null;
+  const c=bytesToBigInt(cipher);
+  if(c>=priv.n)return null;
+  let m;
+  if(priv.p&&priv.q&&priv.dp&&priv.dq&&priv.qinv){
+    const m1=modPow(c,priv.dp,priv.p);
+    const m2=modPow(c,priv.dq,priv.q);
+    let h=((m1-m2)*priv.qinv)%priv.p;if(h<0n)h+=priv.p;
+    m=m2+h*priv.q;
+  }else{
+    m=modPow(c,priv.d,priv.n);
+  }
+  const em=bigIntToBytes(m,k);
+  if(em[0]!==0||em[1]!==2)return null;
+  let i=2;while(i<k&&em[i]!==0)i++;
+  if(i<10||i>=k)return null;
+  for(let j=2;j<i;j++)if(em[j]===0)return null;
+  return em.slice(i+1);
+}
+
+/* ---- 标题处理（照抄 tyys.py 1-160 行） ---- */
+const BRACKET_PAIRS=[['（','）'],['(',')'],['\u3010','\u3011'],['[',']'],['\u3014','\u3015']];
+const SUFFIX_WORDS=['HD','BD','高清','超清','蓝光','国语','粤语','普通话','中文字幕','双语','抢先版','TC','TS','DVD','VCD','MP4','mkv','avi'];
+function stripBrackets(text){
+  let t=String(text==null?'':text);
+  for(let p=0;p<BRACKET_PAIRS.length;p++){
+    const left=BRACKET_PAIRS[p][0],right=BRACKET_PAIRS[p][1];
+    while(t.indexOf(left)>=0&&t.indexOf(right)>=0){
+      const start=t.indexOf(left),end=t.indexOf(right,start);
+      if(start<0||end<0)break;
+      t=t.slice(0,start)+t.slice(end+1);
+    }
+  }
+  return t;
+}
+function normTitle(title){
+  if(!title)return '';
+  let t=stripBrackets(String(title).trim());
+  for(let i=0;i<SUFFIX_WORDS.length;i++)t=t.split(SUFFIX_WORDS[i]).join('');
+  t=t.replace(/第[一二三四五六七八九十0-9]+季/g,'');
+  t=t.replace(/第[0-9]+部/g,'');
+  for(let i=0;i<3;i++)t=t.split(['特别版','加长版','导演剪辑版'][i]).join('');
+  t=t.replace(/[\s\-_·.,'"!?:;\/\\|]+/g,'');
+  t=t.replace(/[“”‘’！？：；]/g,'');
+  return t.toLowerCase();
+}
+function baseTitle(title){
+  if(!title)return '';
+  let t=stripBrackets(String(title).trim());
+  t=t.replace(/第[一二三四五六七八九十0-9]+季/g,'');
+  t=t.replace(/第[0-9]+部/g,'');
+  for(let i=0;i<3;i++)t=t.split(['特别版','加长版','导演剪辑版'][i]).join('');
+  return t.trim();
+}
+const CJK_NUM={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+function seasonNum(title){
+  if(!title)return 0;
+  const m=/第([一二三四五六七八九十0-9]+)季/.exec(String(title));
+  if(!m)return 0;
+  const s=m[1];
+  if(/^\d+$/.test(s))return parseInt(s,10);
+  return CJK_NUM[s]||0;
+}
+function mapKey(title){
+  let nk=normTitle(title);
+  let season=seasonNum(title)||1;
+  if(season===1){
+    const m=/(\d+)$/.exec(nk);
+    if(m){
+      const n=parseInt(m[1],10);
+      if(n>1&&n<=99&&nk.slice(0,m.index)){season=n;nk=nk.slice(0,m.index)}
+    }
+  }
+  return nk+'\u0000'+season;
+}
+/* ---- 年份：取字符串里第一个 4 位数，没有返回 '' ---- */
+function yearOf(v){
+  const m=/(\d{4})/.exec(String(v||''));
+  return m?m[1]:'';
+}
+/* ---- 打分挑片（_other / _proxy_detail 同款）：片名 + 季号 + 年份 ---- */
+function scoreItem(it,title,tnk,ws,ey,getName){
+  const name=getName(it)||'';
+  const cnk=normTitle(name);
+  if(!(cnk===tnk||cnk.indexOf(tnk)>=0||tnk.indexOf(cnk)>=0))return -Infinity;
+  let cs=seasonNum(name);if(cs===0)cs=1;
+  let sc=(cnk===tnk)?10:5;
+  if(cs===ws)sc+=5;
+  if((name.indexOf('特别版')>=0||name.indexOf('加长版')>=0)&&title.indexOf('特别版')<0&&title.indexOf('加长版')<0)sc-=8;
+  if(ey){
+    const iy=yearOf(it.vod_year);
+    if(iy){if(iy===ey)sc+=6;else sc-=6} // 同名电影/电视剧：年份对上加分、对不上扣分；没年份不加不扣
+  }
+  return sc;
+}
+function rankBest(items,title,getName,expectYear){
+  const tnk=normTitle(title);
+  let ws=seasonNum(title);if(ws===0)ws=1;
+  const ey=yearOf(expectYear);
+  const scored=[];
+  for(let i=0;i<(items||[]).length;i++){
+    const sc=scoreItem(items[i],title,tnk,ws,ey,getName);
+    if(sc>-Infinity)scored.push({it:items[i],sc:sc,idx:i});
+  }
+  scored.sort(function(a,b){return (b.sc-a.sc)||(a.idx-b.idx)});
+  return scored.map(function(x){return x.it});
+}
+function pickBest(items,title,getName,expectYear){
+  const ranked=rankBest(items,title,getName,expectYear);
+  return ranked.length?ranked[0]:null;
+}
+/* ---- 线路标签（天扬-X / 天扬-X·子名） ---- */
+const CODE_LABEL={gz:'天扬-瓜子',jpai:'天扬-金牌',dbku:'天扬-独播库',jp:'天扬-荐片',cbh:'天扬-茶杯狐',dy:'天扬-电影天堂'};
+const CODE_BARE={gz:'瓜子',jpai:'金牌',dbku:'独播库',jp:'荐片',cbh:'茶杯狐',dy:'电影天堂'};
+function labelFor(code,lname){
+  const tag=CODE_LABEL[code]||('天扬-'+code);
+  const bare=CODE_BARE[code]||'';
+  if(!lname||lname===bare)return tag;
+  return tag+'·'+lname;
+}
+/* ---- 请求（fm.req 优先，不走 CORS 代理；失败抛错） ---- */
+async function reqRaw(url,opts){
+  opts=opts||{};
+  const method=(opts.method||'GET').toUpperCase();
+  const headers=opts.headers||{};
+  const body=(opts.body!=null)?opts.body:null;
+  const timeoutSec=opts.timeoutSec||15;
+  let fm=null;
+  try{fm=(typeof fmReady==='function')?await fmReady():null}catch(e){fm=null}
+  if(fm&&fm.req){
+    const init={method:method,headers:headers,responseType:'text',timeout:timeoutSec};
+    if(method==='POST'&&body!=null)init.body=body;
+    const r=await fm.req(url,init);
+    if(!r||!r.ok)throw new Error((r&&r.error)||('HTTP '+(r&&r.status)));
+    return r.body||'';
+  }
+  const ac=new AbortController();const t=setTimeout(function(){ac.abort()},timeoutSec*1000);
+  try{
+    const init={method:method,headers:headers,signal:ac.signal};
+    if(method==='POST'&&body!=null)init.body=body;
+    const r=await fetch(url,init);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return await r.text();
+  }finally{clearTimeout(t)}
+}
+function tryJson(t){try{return JSON.parse(t)}catch(e){return null}}
+function isMediaUrl(url){
+  if(!url||typeof url!=='string')return false;
+  const u=url.toLowerCase().split('?')[0].split('#')[0];
+  return u.endsWith('.m3u8')||u.endsWith('.mp4')||u.endsWith('.mkv')||u.endsWith('.flv')||u.endsWith('.ts')||u.endsWith('.mov')||u.endsWith('.avi')||u.endsWith('.webm');
+}
+function fixUrl(url){
+  if(!url)return '';
+  url=String(url).trim();
+  if(url.indexOf('//')===0)return 'https:'+url;
+  return url;
+}
+
+/* ---- 荐片 jp ---- */
+const JP_ADAPTER=(function(){
+  const HOST='https://api.ztcgi.com';
+  const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  let imghost='https://img.jgsfnl.com';
+  let imghostInit=false;
+  const LINE_REMOVE=['广告','666','mymv'];
+  const LINE_ORDER=['蓝光','ft','官','ace','1080p','dytt'];
+  function escapeRegExp(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+  async function initImghost(){
+    if(imghostInit)return;imghostInit=true;
+    try{
+      const d=tryJson(await reqRaw(HOST+'/api/v2/settings/resourceDomainConfig',{headers:{'User-Agent':UA},timeoutSec:10}));
+      if(d&&d.code===1&&(d.data||{}).imgDomain){
+        const domains=String(d.data.imgDomain).split(',').map(function(x){return x.trim()}).filter(function(x){return !!x});
+        if(domains.length)imghost='https://'+domains[Math.floor(Math.random()*domains.length)];
+      }
+    }catch(e){}
+  }
+  function pic(thumb){
+    if(!thumb)return '';
+    if(String(thumb).indexOf('http')===0)return thumb;
+    return imghost+thumb;
+  }
+  async function getJson(url){
+    return tryJson(await reqRaw(url,{headers:{'User-Agent':UA},timeoutSec:10}));
+  }
+  function domainOf(url){
+    if(!url)return '';
+    const clean=String(url).replace(/^https?:\/\//,'');
+    const part=clean.split('/')[0];
+    if(part.indexOf('-')>=0)return part.split('-')[0];
+    if(part.indexOf('.')>=0){
+      const dots=part.split('.');
+      if(dots.length>2)return dots[dots.length-2];
+      if(dots.length===2)return dots[0];
+    }
+    return part;
+  }
+  async function search(key){
+    await initImghost();
+    const data=await getJson(HOST+'/api/v2/search/videoV2?key='+pyQuote(key,'/')+'&category_id=88&page=1&pageSize=20');
+    const out=[];
+    if(!data)return out;
+    const res=data.data||[];
+    if(!Array.isArray(res))return out;
+    const pat=new RegExp(escapeRegExp(key),'i');
+    for(let i=0;i<res.length;i++){
+      const item=res[i];
+      if(!item||!item.id)continue;
+      if(!pat.test(item.title||''))continue;
+      out.push({vod_id:String(item.id),vod_name:item.title||'未知标题',vod_pic:pic(item.thumbnail),vod_remarks:item.mask||''});
+    }
+    return out;
+  }
+  async function detail(oid){
+    const data=await getJson(HOST+'/api/video/detailv2?id='+pyQuote(String(oid),'/'));
+    if(!data)return [null,[]];
+    const res=data.data||{};
+    if(!res||typeof res!=='object')return [null,[]];
+    const combined=[];
+    const srcList=res.source_list_source||[];
+    for(let i=0;i<srcList.length;i++){
+      const item=srcList[i];
+      if(!item)continue;
+      let form=item.name||'未知线路';
+      const sl=item.source_list||[];
+      if(sl.length&&(sl[0]||{}).url){
+        let dom=domainOf(sl[0].url||'');
+        if(dom.length>8)dom=dom.slice(0,8);
+        form=form+'('+dom+')';
+      }
+      let bad=false;
+      for(let j=0;j<LINE_REMOVE.length;j++){if(form.toLowerCase().indexOf(LINE_REMOVE[j].toLowerCase())>=0){bad=true;break}}
+      if(bad)continue;
+      const eps=[];
+      for(let j=0;j<sl.length;j++){
+        const s=sl[j];
+        if(s&&s.source_name&&s.url)eps.push([s.source_name,'jp:'+s.url]);
+      }
+      if(eps.length)combined.push([form,eps]);
+    }
+    function pri(name){
+      const low=String(name).toLowerCase();
+      for(let i=0;i<LINE_ORDER.length;i++)if(low.indexOf(LINE_ORDER[i].toLowerCase())>=0)return i;
+      return 999;
+    }
+    combined.sort(function(a,b){return pri(a[0])-pri(b[0])});
+    const lines=[];
+    for(let i=0;i<combined.length;i++)lines.push([combined[i][0].split('常规线路').join('边下边播'),combined[i][1]]);
+    const vod={vod_name:res.title||'未知标题',vod_year:String(res.year||''),vod_area:res.area||'',vod_remarks:res.mask||'',vod_content:res.description||'',vod_pic:pic(res.thumbnail)};
+    return [vod,lines];
+  }
+  function play(url){
+    if(!url)return [0,'',''];
+    if(String(url).indexOf('.m3u8')>=0)return [0,url,''];
+    return [0,'tvbox-xg:'+url,''];
+  }
+  return {search:search,detail:detail,play:play};
+})();
+/* ---- 电影天堂 dy ---- */
+const DY_ADAPTER=(function(){
+  const API='http://caiji.dyttzyapi.com/api.php/provide/vod';
+  const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  const HDR={'User-Agent':UA,'Referer':'http://caiji.dyttzyapi.com/'};
+  async function getJson(url){
+    return tryJson(await reqRaw(url,{headers:HDR,timeoutSec:10}));
+  }
+  async function search(key){
+    const data=await getJson(API+'?ac=list&wd='+pyQuote(key,'/')+'&pg=1');
+    const out=[];
+    if(!data)return out;
+    const list=data.list||[];
+    for(let i=0;i<list.length;i++){
+      const item=list[i];
+      if(!item||!item.vod_id)continue;
+      out.push({vod_id:String(item.vod_id),vod_name:item.vod_name||'',vod_pic:fixUrl(item.vod_pic||''),vod_remarks:item.vod_remarks||'',vod_year:String(item.vod_year||''),vod_actor:item.vod_actor||'',vod_score:String(item.vod_score||'')});
+    }
+    return out;
+  }
+  async function detail(oid){
+    const data=await getJson(API+'?ac=detail&ids='+pyQuote(String(oid),'/'));
+    if(!data)return [null,[]];
+    const list=data.list||[];
+    if(!list.length)return [null,[]];
+    const it=list[0]||{};
+    const vod={vod_name:it.vod_name||'',vod_pic:fixUrl(it.vod_pic||''),vod_content:String(it.vod_content||'').replace(/<[^>]*>/g,''),vod_actor:it.vod_actor||'',vod_director:it.vod_director||'',vod_year:String(it.vod_year||''),vod_area:it.vod_area||'',vod_remarks:it.vod_remarks||'',vod_score:String(it.vod_score||''),type_name:it.type_name||''};
+    const lines=[];
+    const froms=String(it.vod_play_from||'').split('$$$');
+    const urls=String(it.vod_play_url||'').split('$$$');
+    for(let i=0;i<froms.length;i++){
+      if(i>=urls.length)continue;
+      const addrStr=urls[i];
+      if(!addrStr)continue;
+      const eps=[];
+      const segs=addrStr.split('#');
+      for(let j=0;j<segs.length;j++){
+        const seg=segs[j];
+        if(seg.indexOf('$')<0)continue;
+        const idx=seg.indexOf('$');
+        const epName=seg.slice(0,idx),epUrl=seg.slice(idx+1);
+        if(!epUrl)continue;
+        eps.push([epName,'dy:'+epUrl]);
+      }
+      if(eps.length)lines.push([froms[i]||'电影天堂',eps]);
+    }
+    return [vod,lines];
+  }
+  function play(url){
+    if(!url)return [0,'',''];
+    if(isMediaUrl(url))return [0,url,''];
+    return [1,url,''];
+  }
+  return {search:search,detail:detail,play:play};
+})();
+/* ---- 独播库 dbku ---- */
+const DBKU_ADAPTER=(function(){
+  const HOST='https://api.dbokutv.com';
+  const HDR={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64)','Connection':'Keep-Alive','Accept-Encoding':'gzip','Referer':'https://www.dbku.tv/'};
+  function interleave(a,b){
+    a=String(a);b=String(b);
+    const n=Math.min(a.length,b.length);
+    let out='';
+    for(let i=0;i<n;i++)out+=a[i]+b[i];
+    out+=a.slice(n)+b.slice(n);
+    return out;
+  }
+  function randStr(len){
+    const CS='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let s='';
+    for(let i=0;i<len;i++)s+=CS[Math.floor(Math.random()*CS.length)];
+    return s;
+  }
+  function sign(raw){
+    const ts=Math.floor(Date.now()/1000);
+    const rn=Math.floor(Math.random()*800000001);
+    const va=rn+100000000,vb=900000000-rn;
+    const ssid=b64encodeBytes(utf8Encode(interleave(String(va)+String(vb),String(ts)))).split('=').join('.');
+    return raw+'?sign='+randStr(60)+'&token='+randStr(38)+'&ssid='+ssid;
+  }
+  function decode(data){
+    if(typeof data!=='string'||!data)return '';
+    let s=data;
+    while(s.length&&(s[0]==="'"||s[0]==='"'))s=s.slice(1);
+    while(s.length&&(s[s.length-1]==="'"||s[s.length-1]==='"'))s=s.slice(0,-1);
+    if(!s)return '';
+    let rev='';
+    for(let i=0;i<s.length;i+=10){rev+=s.slice(i,i+10).split('').reverse().join('')}
+    rev=rev.split('.').join('=');
+    const rem=rev.length%4;
+    if(rem!==0)rev+='===='.slice(0,4-rem);
+    const bytes=b64decodeStrict(rev);
+    if(!bytes)return '';
+    try{return utf8Decode(bytes,true)}catch(e){return ''}
+  }
+  function fixPic(url){
+    if(!url)return '';
+    url=String(url);
+    if(url.indexOf('image.tmdb.org/t/p/w300/')>=0)return url.replace('/t/p/w300/','/t/p/w500/');
+    return url;
+  }
+  async function getJson(url){
+    return tryJson(await reqRaw(url,{headers:HDR,timeoutSec:10}));
+  }
+  async function search(key){
+    const d=await getJson(sign(HOST+'/vodsearch')+'&wd='+pyQuote(key,'/'));
+    const out=[];
+    if(!Array.isArray(d))return out;
+    for(let i=0;i<d.length;i++){
+      const item=d[i];
+      if(!item)continue;
+      let oid;
+      if(Object.prototype.hasOwnProperty.call(item,'DId'))oid=decode(item.DId);
+      else oid=decode(item.DuId);
+      if(!oid)continue;
+      out.push({vod_id:oid,vod_name:item.Name||'',vod_pic:fixPic(decode(item.TnId)),vod_remarks:item.Tag||'',vod_actor:item.Actor||'',vod_score:String(item.Rating||'')});
+    }
+    return out;
+  }
+  async function detail(oid){
+    const d=await getJson(sign(HOST+String(oid)));
+    if(!d||typeof d!=='object'||Array.isArray(d))return [null,[]];
+    const eps=[];
+    const playlist=d.Playlist||[];
+    for(let i=0;i<playlist.length;i++){
+      const it=playlist[i];
+      if(!it)continue;
+      const vid=decode(it.VId);
+      if(!vid)continue;
+      eps.push([it.EpisodeName||'','dbku:'+vid]);
+    }
+    const actors=Array.isArray(d.Actor)?d.Actor.join(','):'';
+    const typeName=[d.Genre||'',d.Scenario||'',d.Language||''].join(',');
+    const vod={vod_name:d.Name||'',vod_pic:fixPic(decode(d.TnId)),vod_remarks:'评分：'+(d.Rating||''),vod_year:String(d.ReleaseYear||''),vod_area:d.Region||'',vod_actor:actors,vod_director:d.Director||'',vod_content:d.Description||'',type_name:typeName};
+    const lines=eps.length?[['独播库',eps]]:[];
+    return [vod,lines];
+  }
+  function playHeaderJson(){
+    return JSON.stringify({'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36','Accept-Encoding':'gzip, deflate','origin':'https://w.duboku.io','referer':'https://w.duboku.io/','priority':'u=1, i'});
+  }
+  async function play(vid){
+    const d=await getJson(sign(HOST+String(vid)));
+    if(!d||typeof d!=='object'||Array.isArray(d))return [0,'',''];
+    return [0,decode(d.HId),playHeaderJson()];
+  }
+  return {search:search,detail:detail,play:play,_decode:decode,_sign:sign};
+})();
+
+/* ---- 茶杯狐 cbh ---- */
+const CBH_ADAPTER=(function(){
+  const HOST0='https://chabeihuvideo.com';
+  const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+  const HDR={'User-Agent':UA};
+  let host=HOST0;
+  let hostChecked=false;
+  let imgKey='';
+  const imgCache={};
+  function stripSlash(s){return String(s).replace(/\/+$/,'')}
+  async function ensureHost(){
+    if(hostChecked)return;hostChecked=true;
+    try{
+      let finalUrl='';
+      const fm=(typeof fmReady==='function')?await fmReady():null;
+      if(fm&&fm.req){
+        const r=await fm.req(host,{method:'GET',headers:HDR,responseType:'text',timeout:15});
+        finalUrl=(r&&r.url)||'';
+      }else{
+        const ac=new AbortController();const t=setTimeout(function(){ac.abort()},15000);
+        try{const r=await fetch(host,{headers:HDR,signal:ac.signal});finalUrl=r.url||''}finally{clearTimeout(t)}
+      }
+      if(finalUrl&&stripSlash(finalUrl)!==stripSlash(host))host=stripSlash(finalUrl);
+    }catch(e){}
+  }
+  function rsc(html){
+    const re=/self\.__next_f\.push\(\[1,\s*"((?:[^"\\]|\\.)*)"\]\)/g;
+    let out='',m;
+    while((m=re.exec(html||''))!==null){
+      try{out+=JSON.parse('"'+m[1]+'"')}catch(e){}
+    }
+    return out;
+  }
+  async function getImgKey(){
+    if(imgKey)return imgKey;
+    try{
+      const d=tryJson(await reqRaw(host+'/fronted/dictionary/by_key?key=img_key',{headers:HDR,timeoutSec:10}));
+      const v=(((d&&d.data)||[{}])[0]||{}).value||'';
+      if(v)imgKey=v;
+      return imgKey;
+    }catch(e){return ''}
+  }
+  async function ppic(url){
+    if(!url||String(url).indexOf('.bnc')<0)return url;
+    url=String(url);
+    if(imgCache[url])return imgCache[url];
+    try{
+      const key=await getImgKey();
+      const ac=new AbortController();const t=setTimeout(function(){ac.abort()},8000);
+      let buf=null;
+      try{
+        const r=await fetch(url,{signal:ac.signal});
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        buf=new Uint8Array(await r.arrayBuffer());
+      }finally{clearTimeout(t)}
+      if(!key||!buf||buf.length===0||buf.length%16!==0)return url;
+      const dec=aesEcbDecrypt(utf8Encode(key),buf);
+      if(!dec)return url;
+      let mime='image/jpeg';
+      if(dec[0]===0x89&&dec[1]===0x50&&dec[2]===0x4e&&dec[3]===0x47)mime='image/png';
+      else if(dec[0]===0x47&&dec[1]===0x49&&dec[2]===0x46)mime='image/gif';
+      else if(dec[0]===0x52&&dec[1]===0x49&&dec[2]===0x46&&dec[3]===0x46)mime='image/webp';
+      const uri='data:'+mime+';base64,'+b64encodeBytes(dec);
+      imgCache[url]=uri;
+      return uri;
+    }catch(e){return url}
+  }
+  function items(html){
+    html=html||'';
+    const txt=rsc(html);
+    const coverMap={};
+    const reCover=/"id":"([0-9a-f]{20,40})"[^}]{0,400}?"cover_image":"(https?:\/\/[^"]+)"/g;
+    let m;
+    while((m=reCover.exec(txt))!==null)coverMap[m[1]]=m[2];
+    const out=[];
+    const seen={};
+    const reA=/<a[^>]*title="([^"]*)"[^>]*href="(\/video-player\/[^"]+)"[^>]*>/g;
+    while((m=reA.exec(html))!==null){
+      const vid=m[2];
+      if(seen[vid])continue;
+      seen[vid]=1;
+      const name=String(m[1]||'').trim();
+      if(!name||name.length>100)continue;
+      let cover='';
+      const parts=vid.split('/');
+      if(parts.length>=3&&coverMap[parts[2]])cover=coverMap[parts[2]];
+      out.push({vod_id:vid,vod_name:name.slice(0,50),vod_pic:cover,vod_remarks:''});
+    }
+    const reCat=/"id":"([0-9a-f]{20,40})","is_ad":false,"resource_id":"[^"]*","detail_id":"","name":"((?:[^"\\]|\\.)*)","cat_id":"9"[^}]{0,800}?"cover_image":"(https?:\/\/[^"]+)"/g;
+    while((m=reCat.exec(txt))!==null){
+      const hid=m[1];
+      let nm='';
+      try{nm=JSON.parse('"'+m[2]+'"')}catch(e){nm=m[2]}
+      const cov=m[3];
+      const vid='/video-player/'+hid+'/'+pyQuote(nm,'');
+      if(seen[vid])continue;
+      seen[vid]=1;
+      out.push({vod_id:vid,vod_name:nm.slice(0,50),vod_pic:cov,vod_remarks:''});
+    }
+    return out;
+  }
+  async function search(key){
+    await ensureHost();
+    const urls=[host+'/search?q='+pyQuote(key,'/'),host+'/search?wd='+pyQuote(key,'/')];
+    for(let i=0;i<urls.length;i++){
+      try{
+        const html=await reqRaw(urls[i],{headers:HDR,timeoutSec:30});
+        const list=items(html);
+        if(list.length)return list;
+      }catch(e){}
+    }
+    return [];
+  }
+  async function detail(oid){
+    await ensureHost();
+    const target=pyUnquote(pyUnquote(String(oid)));
+    let url;
+    if(target.indexOf('http')===0)url=target;
+    else if(target.indexOf('/')===0)url=host+target;
+    else url=host+'/'+target;
+    let html;
+    try{html=await reqRaw(url,{headers:HDR,timeoutSec:25})}catch(e){return [{},[]]}
+    function og(prop){
+      const re=new RegExp('<meta[^>]*property=["\']'+prop+'["\'][^>]*>','i');
+      const m=re.exec(html);
+      if(!m)return '';
+      const cm=/content=["']([^"']*)["']/i.exec(m[0]);
+      return cm?cm[1].trim():'';
+    }
+    let vodPic=og('og:image');
+    if(!vodPic){
+      const m=/<img[^>]*(?:src|data-original)="(https?:\/\/[^"]+)"/i.exec(html);
+      if(m&&/\.(jpg|jpeg|png|webp)/i.test(m[1]))vodPic=m[1];
+    }
+    if(vodPic)vodPic=await ppic(vodPic);
+    const vod={vod_name:og('og:title'),vod_pic:vodPic,vod_content:og('og:description').slice(0,500),vod_year:'',vod_area:'',vod_class:'',vod_director:'',vod_actor:'',vod_remarks:''};
+    const txt=rsc(html);
+    let pid='',rid='';
+    const mPid=/"project_id":"([^"]+)"/.exec(txt);
+    if(mPid)pid=mPid[1];
+    const mRid=/"resource_id":"([^"]+)"/.exec(txt);
+    if(mRid)rid=mRid[1];
+    let eps=[];
+    if(pid&&rid){
+      try{
+        const d=tryJson(await reqRaw(host+'/fronted/sys_video_resource/detail_list_v2?project_id='+pid+'&resource_id='+rid,{headers:HDR,timeoutSec:15}));
+        const list=((d&&d.data)||{}).video_details||[];
+        for(let i=0;i<list.length;i++){
+          const it=list[i]||{};
+          const link=it.url||it.preview||'';
+          if(!link)continue;
+          eps.push([it.name||'','cbh:'+link]);
+        }
+      }catch(e){}
+    }
+    if(!eps.length){
+      const mMv=/"mv_url":"(https?:\/\/[^"]+)"/.exec(txt);
+      if(mMv)eps.push(['1','cbh:'+mMv[1]]);
+    }
+    const lines=eps.length?[['茶杯狐',eps]]:[];
+    return [vod,lines];
+  }
+  function play(url){
+    const u=String(url||'').trim();
+    if(!u)return [0,'','{}'];
+    return [0,u,'{}'];
+  }
+  return {search:search,detail:detail,play:play,_rsc:rsc,_items:items,_ppic:ppic};
+})();
+/* ---- 金牌 jpai ---- */
+const JPAI_ADAPTER=(function(){
+  const HOSTS=['https://www.sizhengxt.com','https://www.sdzhgt.com','https://www.jiabaide.cn','https://m.9zhoukj.com','https://m.cqzuoer.com','https://www.hellosht52bwb.com'];
+  const KEY='cb808529bae6b6be45ecfab29a4889bc';
+  const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+  let host=HOSTS[0];
+  let warmupDone=false;
+  let warmupPromise=null;
+  function stripSlash(s){return String(s).replace(/\/+$/,'')}
+  function qs(params){
+    const parts=[];
+    for(const k in params){
+      if(!Object.prototype.hasOwnProperty.call(params,k))continue;
+      const v=params[k];
+      if(v===null||v===undefined||v==='')continue;
+      parts.push(k+'='+String(v));
+    }
+    return parts.join('&');
+  }
+  function uuid4(){
+    if(typeof crypto!=='undefined'&&crypto.randomUUID)return crypto.randomUUID();
+    let s='';
+    for(let i=0;i<36;i++){
+      if(i===8||i===13||i===18||i===23)s+='-';
+      else if(i===14)s+='4';
+      else if(i===19)s+='89ab'[Math.floor(Math.random()*4)];
+      else s+='0123456789abcdef'[Math.floor(Math.random()*16)];
+    }
+    return s;
+  }
+  function signHeaders(params){
+    const t=String(Date.now());
+    const merged={};
+    for(const k in params){if(Object.prototype.hasOwnProperty.call(params,k))merged[k]=params[k]}
+    merged.key=KEY;
+    merged.t=t;
+    const sign=sha1Hex(md5Hex(qs(merged)));
+    return {'User-Agent':UA,'Accept':'application/json, text/plain, */*','sign':sign,'t':t,'deviceid':uuid4()};
+  }
+  async function json(path,params){
+    const cands=[host].concat(HOSTS.filter(function(h){return h!==host}));
+    for(let i=0;i<cands.length;i++){
+      const h=stripSlash(cands[i]);
+      let url=h+path;
+      const q=qs(params);
+      if(q)url+='?'+q;
+      try{
+        const d=tryJson(await reqRaw(url,{headers:signHeaders(params),timeoutSec:15}));
+        if(d&&typeof d==='object'&&!Array.isArray(d)&&Object.keys(d).length>0){
+          if(h!==host)host=h;
+          return d;
+        }
+      }catch(e){}
+    }
+    return {};
+  }
+  async function warmup(){
+    if(warmupDone)return;
+    if(warmupPromise)return warmupPromise;
+    warmupPromise=(async function(){
+      const results=await Promise.all(HOSTS.map(async function(h){
+        const t0=Date.now();
+        try{
+          const d=tryJson(await reqRaw(h+'/api/mw-movie/anonymous/get/filer/type',{headers:signHeaders({}),timeoutSec:8}));
+          if(d&&Array.isArray(d.data)&&d.data.length>0)return {host:h,ms:Date.now()-t0};
+        }catch(e){}
+        return null;
+      }));
+      let best=null;
+      for(let i=0;i<results.length;i++){const r=results[i];if(r&&(!best||r.ms<best.ms))best=r}
+      if(best)host=stripSlash(best.host);
+      warmupDone=true;
+    })();
+    return warmupPromise;
+  }
+  function normKey(k){
+    k=String(k).toLowerCase();
+    if(k.indexOf('vod')===0&&k.length>3)return 'vod_'+k.slice(3);
+    if(k.indexOf('type')===0&&k.length>4)return 'type_'+k.slice(4);
+    return k;
+  }
+  function normList(lst){
+    if(!Array.isArray(lst))return [];
+    const out=[];
+    for(let i=0;i<lst.length;i++){
+      const o={};
+      const src=(lst[i]&&typeof lst[i]==='object')?lst[i]:{};
+      for(const k in src){
+        if(!Object.prototype.hasOwnProperty.call(src,k))continue;
+        const v=src[k];
+        if(v===null||v===undefined)continue;
+        o[normKey(k)]=v;
+      }
+      out.push(o);
+    }
+    return out;
+  }
+  function normOne(item){
+    const l=normList([item||{}]);
+    return l.length?l[0]:{};
+  }
+  async function search(key){
+    const params={keyword:key,pageNum:1,pageSize:'8',sourceCode:'1'};
+    const d=await json('/api/mw-movie/anonymous/video/searchByWord',params);
+    const list=normList((((d||{}).data||{}).result||{}).list||[]);
+    const out=[];
+    for(let i=0;i<list.length;i++){
+      const it=list[i];
+      const pub=String(it.vod_pubdate||'');
+      const year=(it.vod_year||'')?it.vod_year:(pub.length>=4?pub.slice(0,4):'');
+      const score=(it.vod_doubanscore===null||it.vod_doubanscore===undefined)?(it.vod_score||''):it.vod_doubanscore;
+      out.push({vod_id:String(it.vod_id||''),vod_name:it.vod_name||'',vod_pic:it.vod_pic||'',vod_remarks:it.vod_remarks||it.vod_version||'',vod_year:String(year||''),vod_actor:it.vod_actor||'',vod_score:String(score||'')});
+    }
+    return out;
+  }
+  async function detail(oid){
+    const params={id:String(oid)};
+    const d=await json('/api/mw-movie/anonymous/video/detail',params);
+    const item=normOne((d||{}).data||{});
+    if(!item||Object.keys(item).length===0)return [null,[]];
+    const vid=String(item.vod_id||'')||String(oid);
+    const eps=[];
+    const epList=Array.isArray(item.episodelist)?item.episodelist:[];
+    const count=epList.length;
+    for(let i=0;i<count;i++){
+      const ep=epList[i]||{};
+      if(ep.nid===null||ep.nid===undefined)continue;
+      const epName=(count>1)?('第'+(i+1)+'集'):(item.vod_name||'');
+      eps.push([epName,'jpai:'+vid+'@@'+String(ep.nid)]);
+    }
+    const info={vod_name:item.vod_name||'',vod_pic:item.vod_pic||'',vod_remarks:item.vod_remarks||'',vod_year:String(item.vod_year||''),vod_area:item.vod_area||'',vod_actor:item.vod_actor||'',vod_director:item.vod_director||'',vod_content:item.vod_content||'',type_name:item.vod_class||''};
+    const lines=eps.length?[['金牌',eps]]:[];
+    return [info,lines];
+  }
+  async function play(rest){
+    const parts=String(rest||'').split('@@');
+    const vid=parts[0]||'',nid=parts[1]||'';
+    const params={clientType:'1',id:vid,nid:nid};
+    const d=await json('/api/mw-movie/anonymous/v2/video/episode/url',params);
+    const list=(((d||{}).data||{}).list||[]);
+    const arr=[];
+    for(let i=0;i<list.length;i++){
+      const it=list[i];
+      if(!it)continue;
+      if(it.resolutionName&&it.url)arr.push(it.resolutionName,it.url);
+    }
+    const header=JSON.stringify({'User-Agent':UA,'sec-ch-ua-platform':'"Windows"','DNT':'1','sec-ch-ua':'"Not/A)Brand";v="8", "Chromium";v="126", "Google Chrome";v="126"','sec-ch-ua-mobile':'?0','Origin':host,'Referer':host+'/'});
+    return [0,arr,header];
+  }
+  return {search:search,detail:detail,play:play,warmup:warmup,_signHeaders:signHeaders,_json:json};
+})();
+
+/* ---- 瓜子 gz ---- */
+const GZ_ADAPTER=(function(){
+  const HOSTS=['https://apinew.uozvr.com','https://api.w32z7vtd.com','https://api.6a7nnf7.com','https://api.umygrx3.com','https://api.rmedphk.com'];
+  const AES_KEY='OITxa5OqAYjhswxx',AES_IV='rCMNwZASNBKZ8mXV';
+  const OLD_KEY='aLFBMWpxBrIDAD1Si/KVvm41';
+  const PUB_B64='MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDUM5+/y8sPsWkd1/RQS64X259EUwxFXFE5HlA65MqrxnPs0JqoSRojSDy5QhwvROlaD6TwRQHKMY2OAZ6SnQeUJsChTEFIR9qUkwrs3/MVUMxjsv6JS6Oe/juclyJGTgVmDhB55EafXsD0SQYVj/QXXsxR6ewR5E2kL52yAAD4yQIDAQAB';
+  const PRIV_PEM='-----BEGIN RSA PRIVATE KEY-----\nMIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGAe6hKrWLi1zQmjTT1\nozbE4QdFeJGNxubxld6GrFGximxfMsMB6BpJhpcTouAqywAFppiKetUBBbXwYsYU\n1wNr648XVmPmCMCy4rY8vdliFnbMUj086DU6Z+/oXBdWU3/b1G0DN3E9wULRSwcK\nZT3wj/cCI1vsCm3gj2R5SqkA9Y0CAwEAAQKBgAJH+4CxV0/zBVcLiBCHvSANm0l7\nHetybTh/j2p0Y1sTXro4ALwAaCTUeqdBjWiLSo9lNwDHFyq8zX90+gNxa7c5EqcW\nV9FmlVXr8VhfBzcZo1nXeNdXFT7tQ2yah/odtdcx+vRMSGJd1t/5k5bDd9wAvYdI\nDblMAg+wiKKZ5KcdAkEA1cCakEN4NexkF5tHPRrR6XOY/XHfkqXxEhMqmNbB9U34\nsaTJnLWIHC8IXys6Qmzz30TtzCjuOqKRRy+FMM4TdwJBAJQZFPjsGC+RqcG5UvVM\niMPhnwe/bXEehShK86yJK/g/UiKrO87h3aEu5gcJqBygTq3BBBoH2md3pr/W+hUM\nWBsCQQChfhTIrdDinKi6lRxrdBnn0Ohjg2cwuqK5zzU9p/N+S9x7Ck8wUI53DKm8\njUJE8WAG7WLj/oCOWEh+ic6NIwTdAkEAj0X8nhx6AXsgCYRql1klbqtVmL8+95KZ\nK7PnLWG/IfjQUy3pPGoSaZ7fdquG8bq8oyf5+dzjE/oTXcByS+6XRQJAP/5ciy1b\nL3NhUhsaOVy55MHXnPjdcTX0FaLi+ybXZIfIQ2P4rb19mVq1feMbCXhz+L1rG8oa\nt5lYKfpe8k83ZA==\n-----END RSA PRIVATE KEY-----';
+  const UA_PC='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  const pubKey=parseSpkiPublicKey(PUB_B64);
+  const privKey=parsePkcs1PrivateKey(PRIV_PEM);
+  let host=HOSTS[0];
+  let token='',tokenId='';
+  let registered=false,tokenReady=false;
+  let initPromise=null,ensurePromise=null;
+  function randInt(n){
+    if(typeof crypto!=='undefined'&&crypto.getRandomValues){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+    return Math.floor(Math.random()*n);
+  }
+  const deviceId=String(864150060000000+randInt(10000));
+  let deviceKey='';
+  for(let i=0;i<40;i++)deviceKey+='0123456789ABCDEF'[randInt(16)];
+  function gzHeaders(){
+    return {'User-Agent':'Lavf/57.83.100','code':'GZ0369','deviceId':deviceId,'lang':'zh_cn','Cache-Control':'no-cache','Content-Type':'application/x-www-form-urlencoded','Version':'2604028','PackageName':'com.ae06aebdbb.y286327f5a.ofe849883320260517','Ver':'3.0.3.2','api-ver':'3.0.3.2'};
+  }
+  function applyAuth(result){
+    const newToken=(result&&result.token)||'';
+    if(!newToken)throw new Error('Token获取失败');
+    token=newToken;
+    const newId=(result&&result.app_user_id)||'';
+    if(newId)tokenId=newId;
+  }
+  async function apiRequest(path,params,retry){
+    retry=retry||0;
+    const authPath=path.indexOf('/App/Authentication/')===0;
+    if(!authPath)await ensureToken();
+    const reqParams={};
+    for(const k in params){if(Object.prototype.hasOwnProperty.call(params,k))reqParams[k]=params[k]}
+    if('token' in reqParams)reqParams.token=token;
+    if('token_id' in reqParams)reqParams.token_id=tokenId;
+    const requestKey=bytesToHex(aesCbcEncrypt(utf8Encode(AES_KEY),utf8Encode(AES_IV),utf8Encode(JSON.stringify(reqParams)))).toUpperCase();
+    const timestamp=String(Math.floor(Date.now()/1000));
+    const keysJson=JSON.stringify({iv:AES_IV,key:AES_KEY});
+    const keysEnc=rsaEncryptPkcs1v15(pubKey,utf8Encode(keysJson));
+    if(!keysEnc)throw new Error('RSA加密失败');
+    const keys=b64encodeBytes(keysEnc);
+    const signStr='token_id=,token='+token+',phone_type=1,request_key='+requestKey+',app_id=1,time='+timestamp+',keys='+keys+'*&zvdvdvddbfikkkumtmdwqppp?|4Y!s!2br';
+    const signature=md5Hex(signStr).toUpperCase();
+    const body=new URLSearchParams();
+    body.append('token',token);body.append('token_id','');body.append('phone_type','1');body.append('time',timestamp);
+    body.append('phone_model','xiaomi-25031');body.append('keys',keys);body.append('request_key',requestKey);
+    body.append('signature',signature);body.append('app_id','1');body.append('ad_version','1');
+    const text=await reqRaw(host+path,{method:'POST',headers:gzHeaders(),body:body.toString(),timeoutSec:10});
+    const resp=tryJson(text);
+    if(!resp||resp.code!==200){
+      if(retry<1&&!authPath){
+        tokenReady=false;
+        await ensureToken();
+        return apiRequest(path,params,retry+1);
+      }
+      throw new Error('API错误: '+text);
+    }
+    const data=resp.data||{};
+    const encData=data.response_key||'';
+    const keyData=data.keys||'';
+    const decKeyBytes=rsaDecryptPkcs1v15(privKey,b64decodeStrict(keyData)||new Uint8Array(0));
+    if(!decKeyBytes)throw new Error('RSA解密失败');
+    const keyInfo=JSON.parse(utf8Decode(decKeyBytes));
+    const dec=aesCbcDecrypt(utf8Encode(keyInfo.key),utf8Encode(keyInfo.iv),hexToBytes(encData));
+    if(!dec)throw new Error('AES解密失败');
+    return JSON.parse(utf8Decode(dec));
+  }
+  async function signUp(){
+    const result=await apiRequest('/App/Authentication/Device/signUp',{new_key:deviceKey,old_key:OLD_KEY,phone_type:1,code:''},0);
+    applyAuth(result);
+    registered=true;
+  }
+  async function signIn(){
+    const result=await apiRequest('/App/Authentication/Device/signIn',{new_key:deviceKey,old_key:OLD_KEY},0);
+    applyAuth(result);
+  }
+  async function ensureToken(){
+    if(tokenReady&&token)return;
+    if(ensurePromise)return ensurePromise;
+    ensurePromise=(async function(){
+      try{
+        if(!token){
+          if(registered)await signIn();else await signUp();
+        }
+        try{
+          const result=await apiRequest('/App/Authentication/Authenticator/refresh',{},0);
+          applyAuth(result);
+        }catch(e){
+          if(!registered)throw e;
+          await signIn();
+        }
+        tokenReady=true;
+      }finally{ensurePromise=null}
+    })();
+    return ensurePromise;
+  }
+  function initHost(){
+    if(initPromise)return initPromise;
+    initPromise=(async function(){
+      for(let i=0;i<HOSTS.length;i++){
+        try{
+          const fm=(typeof fmReady==='function')?await fmReady():null;
+          if(fm&&fm.req){
+            const r=await fm.req(HOSTS[i],{method:'GET',headers:{'User-Agent':UA_PC},responseType:'text',timeout:5});
+            if(r&&r.ok){host=HOSTS[i];break}
+          }else{
+            const ac=new AbortController();const t=setTimeout(function(){ac.abort()},5000);
+            try{const r=await fetch(HOSTS[i],{headers:{'User-Agent':UA_PC},signal:ac.signal});if(r.ok){host=HOSTS[i];break}}catch(e){}finally{clearTimeout(t)}
+          }
+        }catch(e){continue}
+      }
+      try{await ensureToken()}catch(e){}
+    })();
+    return initPromise;
+  }
+  function qualityValue(quality){
+    if(!quality)return 0;
+    const q=String(quality).toUpperCase();
+    if(q.indexOf('4K')>=0||q.indexOf('2160')>=0)return 2160;
+    if(q.indexOf('1080')>=0)return 1080;
+    if(q.indexOf('720')>=0)return 720;
+    if(q.indexOf('480')>=0)return 480;
+    if(q.indexOf('360')>=0)return 360;
+    const m=/\d+/.exec(q);
+    return m?parseInt(m[0],10):0;
+  }
+  async function search(key){
+    await initHost();
+    const data=await apiRequest('/App/Index/findMoreVod',{keywords:key,order_val:'1'},0);
+    const out=[];
+    if(!data||!('list' in data))return out;
+    const list=data.list||[];
+    for(let i=0;i<list.length;i++){
+      const item=list[i]||{};
+      const continu=(item.vod_continu===undefined||item.vod_continu===null)?0:item.vod_continu;
+      const total=(item.d_total===undefined||item.d_total===null)?0:item.d_total;
+      let remarks;
+      if(total&&String(total)!=='0'&&continu&&String(continu)!=='0'){
+        remarks=(String(continu)===String(total))?('全'+total+'集'):('更新至'+continu+'集');
+      }else{
+        remarks=(('vod_year' in item)?item.vod_year:(item.vod_scroe||''))||'';
+      }
+      out.push({vod_id:String(item.vod_id||'')+'/'+continu,vod_name:item.vod_name||'',vod_pic:(item.vod_pic||'')+'@User-Agent=Dalvik/2.1.0',vod_remarks:String(remarks)});
+    }
+    return out;
+  }
+  async function detail(oid){
+    await initHost();
+    const vodId=String(oid).indexOf('/')>=0?String(oid).split('/')[0]:String(oid);
+    const params1={token_id:tokenId,vod_id:vodId,mobile_time:String(Math.floor(Date.now()/1000)),token:token};
+    const playInfo=await apiRequest('/App/IndexPlay/playInfo',params1,0);
+    const params2={vurl_cloud_id:'2',vod_d_id:vodId};
+    const vurlInfo=await apiRequest('/App/Resource/Vurl/show',params2,0);
+    const vodInfo=(playInfo&&playInfo.vodInfo)||{};
+    const qualityEps={},qualityOrder=[];
+    const vurlList=(vurlInfo&&Array.isArray(vurlInfo.list))?vurlInfo.list:[];
+    for(let i=0;i<vurlList.length;i++){
+      const item=vurlList[i]||{};
+      const playObj=item.play||{};
+      const epName=(vurlList.length===1)?(vodInfo.vod_name||''):String(i+1);
+      for(const quality in playObj){
+        if(!Object.prototype.hasOwnProperty.call(playObj,quality))continue;
+        const ep=playObj[quality];
+        if(ep&&typeof ep==='object'&&ep.param){
+          const param=ep.param||'';
+          if(param){
+            if(!(quality in qualityEps)){qualityEps[quality]=[];qualityOrder.push(quality)}
+            qualityEps[quality].push([epName,'gz:'+param+'||'+quality]);
+          }
+        }
+      }
+    }
+    qualityOrder.sort(function(a,b){return qualityValue(b)-qualityValue(a)});
+    const lines=[];
+    for(let i=0;i<qualityOrder.length;i++){
+      const q=qualityOrder[i];
+      if(qualityEps[q]&&qualityEps[q].length)lines.push([q,qualityEps[q]]);
+    }
+    const vod={vod_name:vodInfo.vod_name||'',vod_pic:(vodInfo.vod_pic||'')+'@User-Agent=Dalvik/2.1.0',vod_year:vodInfo.vod_year||'',vod_area:vodInfo.vod_area||'',vod_actor:vodInfo.vod_actor||'',vod_director:vodInfo.vod_director||'',vod_content:String(vodInfo.vod_use_content||'').split('\u3000').join('\n').trim()};
+    return [vod,lines];
+  }
+  async function play(pid){
+    await initHost();
+    const parts=String(pid||'').split('||');
+    const paramsStr=parts[0]||'';
+    const resolution=parts.length>1?parts[1]:'';
+    const paramMap={};
+    const segs=paramsStr.split('&');
+    for(let i=0;i<segs.length;i++){
+      const kv=segs[i].split('=');
+      if(kv.length===2){
+        const key=(kv[0]==='vod_d_id')?'vod_id':kv[0];
+        paramMap[key]=kv[1];
+      }
+    }
+    paramMap.resolution=resolution;
+    const result=await apiRequest('/App/Resource/VurlDetail/showOne',paramMap,0);
+    const url=(result&&result.url)||'';
+    const header=JSON.stringify({'User-Agent':'Lavf/57.83.100','Referer':'http://WJiZxLXA2.com/'});
+    return [0,url,header];
+  }
+  return {search:search,detail:detail,play:play,initHost:initHost,_apiRequest:apiRequest};
+})();
+/* ---- 分发（detail 走单组搜+打分挑片，play 走 pid 前缀） ---- */
+const ADAPTERS={gz:GZ_ADAPTER,jpai:JPAI_ADAPTER,dbku:DBKU_ADAPTER,jp:JP_ADAPTER,cbh:CBH_ADAPTER,dy:DY_ADAPTER};
+const SEARCH_SOURCES=['gz','jpai','dbku','jp','cbh','dy'];
+const _searchVodMap={};
+/* ---- 详情验种类：电影每条线 1 集、电视剧一条线多集；年份对不上也算错 ---- */
+function maxEpsOf(lines){
+  let m=0;
+  for(let i=0;i<(lines||[]).length;i++){
+    const n=(((lines[i]||[])[1])||[]).length;
+    if(n>m)m=n;
+  }
+  return m;
+}
+function detailKindOk(vod,lines,expect){
+  if(!expect||!expect.kind)return true;
+  const tn=String((vod&&(vod.type_name||''))||'');
+  if(expect.kind==='movie'){
+    if(/电视剧|电视/.test(tn))return false;
+    if(maxEpsOf(lines)>=2)return false;
+    if(expect.year){
+      const vy=yearOf(vod&&vod.vod_year);
+      if(vy&&vy!==expect.year)return false;
+    }
+    return true;
+  }
+  if(/电影/.test(tn))return false;
+  if(maxEpsOf(lines)===1)return false;
+  if(expect.year){
+    const vy=yearOf(vod&&vod.vod_year);
+    if(vy&&vy!==expect.year)return false;
+  }
+  return true;
+}
+async function proxyDetailJs(code,title,expect){
+  const ad=ADAPTERS[code];
+  if(!ad||!title)return [];
+  try{
+    const key=mapKey(title);
+    let oid=null;
+    const cached=_searchVodMap[key];
+    if(cached&&cached[code])oid=cached[code];
+    let lines=[];
+    if(oid){
+      const r=await ad.detail(oid);lines=r[1];
+    }else{
+      const items=await ad.search(baseTitle(title));
+      const ranked=rankBest(items||[],title,function(it){return it.vod_name||''},expect&&expect.year);
+      if(!ranked.length)return [];
+      let fallback=null;
+      const tries=Math.min(ranked.length,3);
+      for(let i=0;i<tries;i++){
+        let r=null;
+        try{r=await ad.detail(String(ranked[i].vod_id))}catch(e){r=null}
+        if(!r)continue;
+        if(fallback===null)fallback=r[1];
+        if(detailKindOk(r[0],r[1],expect)){lines=r[1];break}
+      }
+      if(!lines.length)lines=fallback||[];
+    }
+    const out=[];
+    for(let i=0;i<(lines||[]).length;i++){
+      const lname=lines[i][0],eps=lines[i][1];
+      if(!eps||!eps.length)continue;
+      out.push({label:labelFor(code,lname),eps:eps.map(function(e){return [String(e[0]),String(e[1])]})});
+    }
+    return out;
+  }catch(e){return []}
+}
+async function playerContentJs(pid){
+  pid=String(pid||'').trim();
+  if(!pid)return {parse:0,url:'',header:''};
+  if(pid.indexOf('http://')===0||pid.indexOf('https://')===0)return {parse:0,url:pid,header:''};
+  const idx=pid.indexOf(':');
+  if(idx<0)return {parse:0,url:pid,header:''};
+  const code=pid.slice(0,idx),rest=pid.slice(idx+1);
+  const ad=ADAPTERS[code];
+  if(!ad)return {parse:0,url:pid,header:''};
+  try{
+    const r=await ad.play(rest);
+    return {parse:r[0],url:r[1],header:r[2]};
+  }catch(e){return {parse:0,url:'',header:''}}
+}
+var __JSAD_TEST__={md5Hex:md5Hex,sha1Hex:sha1Hex,aesCbcEncrypt:aesCbcEncrypt,aesCbcDecrypt:aesCbcDecrypt,aesEcbDecrypt:aesEcbDecrypt,rsaEncryptPkcs1v15:rsaEncryptPkcs1v15,rsaDecryptPkcs1v15:rsaDecryptPkcs1v15,parseSpkiPublicKey:parseSpkiPublicKey,parsePkcs1PrivateKey:parsePkcs1PrivateKey,normTitle:normTitle,baseTitle:baseTitle,seasonNum:seasonNum,mapKey:mapKey,yearOf:yearOf,pickBest:pickBest,rankBest:rankBest,maxEpsOf:maxEpsOf,detailKindOk:detailKindOk,labelFor:labelFor,pyQuote:pyQuote,pyUnquote:pyUnquote,adapters:ADAPTERS,proxyDetailJs:proxyDetailJs,playerContentJs:playerContentJs};
+/* ============ 播放线路：六组解析写在页面自己里面（xnxx 式），不调 py ============ */
+const JS_LINES=[['gz','天扬-瓜子'],['jpai','天扬-金牌'],['dbku','天扬-独播库'],['jp','天扬-荐片'],['cbh','天扬-茶杯狐'],['dy','天扬-电影天堂']];
+function withTimeout(promise,ms,value){
+  let timer=null;
+  const t=new Promise(function(resolve){timer=setTimeout(function(){resolve(value)},ms)});
+  return Promise.race([promise.then(function(v){clearTimeout(timer);return v},function(e){clearTimeout(timer);throw e}),t]);
+}
+function expectOf(film){
+  let kind=null;
+  const cat=String((film&&film.catid)||'');
+  if(cat==='1')kind='movie';
+  else if(cat==='2')kind='tv';
+  else if(film&&film.media==='movie')kind='movie';
+  else if(film&&film.media==='tv')kind='tv';
+  return {kind:kind,year:yearOf(film&&film.year)};
+}
+async function loadJsLines(film,gen){
+  const title=coreTitle(film.name||'');
+  if(!title){if(gen===detailGen)$('panStatus').textContent='片名为空，取不到播放线路';return}
+  const expect=expectOf(film);
+  jsTotal=JS_LINES.length;
+  $('panStatus').textContent='正在取播放线路（0 / '+jsTotal+' 组）…';
+  JS_LINES.forEach(function(pair){fetchJsLine(pair[0],title,gen,expect)});
+}
+async function fetchJsLine(code,title,gen,expect){
+  try{
+    const lines=await withTimeout(proxyDetailJs(code,title,expect),20000,[]);
+    if(gen!==detailGen)return;
+    if(lines.length){
+      jsLines[code]=lines;
+      lines.forEach(function(ln){if(jsLineOrder.indexOf(ln.label)<0)jsLineOrder.push(ln.label)});
+    }
+  }catch(e){}
+  if(gen!==detailGen)return;
+  if(!jsSelManual){const prev=jsSelLine;jsSelLine=firstJsLine();if(prev!==jsSelLine){topPlayUrl=null;topResolving=false;topResolveGen++}}
+  jsDone++;
+  renderLineTabs();renderEpisodes();updateJsStatus();
+}
+function firstJsLine(){
+  for(let i=0;i<JS_LINES.length;i++){
+    const ls=jsLines[JS_LINES[i][0]]||[];
+    if(ls.length)return ls[0].label;
+  }
+  return jsLineOrder[0]||null;
+}
+function updateJsStatus(){
+  let totalEps=0,totalLines=0;
+  Object.keys(jsLines).forEach(function(c){(jsLines[c]||[]).forEach(function(ln){totalLines++;totalEps+=(ln.eps||[]).length})});
+  if(jsDone<jsTotal){
+    $('panStatus').textContent='已出 '+totalLines+' 条线路 · '+totalEps+' 集（还在取…'+jsDone+' / '+jsTotal+' 组）';
+    $('panTitle').textContent='播放线路（'+totalLines+'）';
+  }else if(!totalLines){
+    $('panStatus').textContent='没找到《'+(detailFilm&&detailFilm.name||'')+'》的可播线路，换个片名试试';
+    $('panTitle').textContent='播放线路';
+  }else{
+    $('panStatus').textContent='共 '+totalLines+' 条线路 · '+totalEps+' 集';
+    $('panTitle').textContent='播放线路（'+totalLines+'）';
+  }
+}
+function jsLineEps(label){
+  let out=[];
+  Object.keys(jsLines).forEach(function(c){(jsLines[c]||[]).forEach(function(ln){if(ln.label===label)out=ln.eps||[]})});
+  return out;
+}
+function renderLineTabs(){
+  const order=[];
+  JS_LINES.forEach(function(pair){(jsLines[pair[0]]||[]).forEach(function(ln){order.push(ln.label)})});
+  jsLineOrder.forEach(function(l){if(order.indexOf(l)<0)order.push(l)});
+  if(!jsSelLine&&order.length)jsSelLine=order[0];
+  $('panFilters').innerHTML=order.map(function(l){
+    return '<button data-f="'+escapeHtml(l)+'" class="'+(l===jsSelLine?'on':'')+'">'+escapeHtml(l)+'（'+jsLineEps(l).length+'）</button>';
+  }).join('');
+  $('panFilters').querySelectorAll('button').forEach(function(b){b.onclick=function(){if(jsSelLine!==b.dataset.f){jsSelLine=b.dataset.f;topPlayUrl=null;topResolving=false;topResolveGen++}jsSelManual=true;renderLineTabs();renderEpisodes()}});
+}
+function renderEpisodes(){
+  const eps=jsSelLine?jsLineEps(jsSelLine):[];
+  updateTopPlay();
+  if(!eps.length){$('panList').innerHTML='';return}
+  $('panList').innerHTML='<div class="ep-grid">'+eps.map(function(ep,i){
+    return '<button class="ep-btn" data-i="'+i+'">'+escapeHtml(ep[0]||('第'+(i+1)+'集'))+'</button>';
+  }).join('')+'</div>';
+  $('panList').querySelectorAll('.ep-btn').forEach(function(b){
+    b.onclick=function(){
+      const ep=eps[parseInt(b.dataset.i,10)];
+      if(ep)playJsEpisode(ep[1],ep[0]);
+    };
+  });
+  if(!topPlayUrl)preResolveTopPlay()
+}
+function updateTopPlay(){
+  const b=$('btnTopPlay');if(!b||!detailFilm)return;
+  if(topPlayUrl){b.textContent='播放：'+detailFilm.name;b.disabled=false}
+  else if(jsTotal>0&&jsDone>=jsTotal&&!topResolving){b.textContent='暂无可播线路';b.disabled=true}
+  else{b.textContent='正在取线路…';b.disabled=true}
+}
+async function resolvePidUrl(pid){
+  if(!pid)return '';
+  try{
+    const r=await withTimeout(playerContentJs(pid),20000,{parse:0,url:'',header:''});
+    let u=r&&r.url;
+    if(Array.isArray(u))u=u[1]||u[0]||''; // 金牌返回 [画质,地址,画质,地址…]，取第一条（最高画质）
+    return (u&&typeof u==='string')?u:'';
+  }catch(e){return ''}
+}
+async function preResolveTopPlay(){
+  if(topPlayUrl||topResolving)return;
+  const eps=jsSelLine?jsLineEps(jsSelLine):[];
+  if(!eps.length)return;
+  topResolving=true;
+  const gen=detailGen,myGen=++topResolveGen,label=jsSelLine;
+  const order=[];
+  if(label)order.push(label);
+  jsLineOrder.forEach(function(l){if(order.indexOf(l)<0)order.push(l)});
+  for(let i=0;i<order.length;i++){
+    if(gen!==detailGen||myGen!==topResolveGen)break;
+    const e2=jsLineEps(order[i]);
+    if(!e2.length||!e2[0][1])continue;
+    const u=await resolvePidUrl(e2[0][1]);
+    if(u){
+      if(gen!==detailGen||myGen!==topResolveGen||jsSelLine!==label)break;
+      topPlayUrl=u;topResolving=false;updateTopPlay();return;
+    }
+  }
+  if(myGen===topResolveGen)topResolving=false;
+  if(gen!==detailGen||myGen!==topResolveGen||jsSelLine!==label){preResolveTopPlay();return}
+  updateTopPlay();
+}
+async function tryPlayPid(pid,epName){
+  const u=await resolvePidUrl(pid);
+  if(!u)return false;
+  try{
+    const fm=await fmReady();
+    const title=(detailFilm&&detailFilm.name)||epName||'';
+    const pic=(detailFilm&&detailFilm.pic)||'';
+    if(fm&&fm.play){await fm.play(u,title,{pic:pic,wallPic:pic});return true}
+    location.href=u;return true;
+  }catch(e){return false}
+}
+async function playTopEpisode(){
+  if(!topPlayUrl)return;
+  try{
+    const fm=await fmReady();
+    const title=(detailFilm&&detailFilm.name)||'';
+    const pic=(detailFilm&&detailFilm.pic)||'';
+    if(fm&&fm.play){await fm.play(topPlayUrl,title,{pic:pic,wallPic:pic});return}
+    location.href=topPlayUrl;
+  }catch(e){toast('播放失败，换条线试试')}
+}
+async function playJsEpisode(pid,epName){
+  if(!pid){toast('这条没播放地址');return}
+  toast('正在取播放链接…');
+  if(!await tryPlayPid(pid,epName))toast('这条线没取到播放链接，换条线试试');
+}
+function hideSheet(){$('sheet').classList.remove('active');sheetOpen=false;detailGen++;document.body.style.overflow='';document.documentElement.style.overflow=''}
+function closeDetail(){if(!sheetOpen)return;if(history.state&&history.state.zgps==='detail'){history.back()}else{hideSheet()}}
+window.addEventListener('popstate',(e)=>{
+  if(sheetOpen){hideSheet();return}
+  const st=e.state;
+  if(st&&st.zgps==='search'){
+    if(st.src&&st.src!==curSrc.id)switchSrcSilent(st.src);
+    $('kw').value=st.kw||'';curSrc.search(st.kw,1);return;
+  }
+  if(curSrc.state.mode==='search'){$('kw').value='';curSrc.state.mode='catalog';loadCatalog(curSrc.state.savedPage||1);return}
+});
+$('btnSearch').onclick=doSearch;
+$('btnClearHistory').onclick=()=>{saveHistory([]);renderHistory();toast('已清除搜索历史')};
+$('kw').addEventListener('focus',()=>{historyOpen=true;renderHistory()});
+$('kw').addEventListener('blur',()=>{clearTimeout(historyBlurTimer);historyBlurTimer=setTimeout(()=>{historyOpen=false;renderHistory()},200)});
+document.addEventListener('click',(e)=>{if(!e.target.closest||!e.target.closest('.search-wrap')){historyOpen=false;renderHistory()}});
+window.addEventListener('scroll',()=>{if(historyOpen){historyOpen=false;renderHistory()}if(document.activeElement===$('kw'))$('kw').blur()},{passive:true});
+function updateToTop(){var y=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;var b=$('btnToTop');if(b)b.classList.toggle('show',y>600)}
+window.addEventListener('scroll',updateToTop,{passive:true});
+/* ============ 顶栏随滑随藏：上滑藏（滚过 80px 后）、下滑立刻现 ============ */
+var lastScrollY=null,topbarHidden=false;
+function updateTopbar(){
+  var y=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
+  var bar=document.querySelector('.topbar');if(!bar)return;
+  if(lastScrollY===null){lastScrollY=y;return}
+  if(y<=80){if(topbarHidden){bar.classList.remove('hide');topbarHidden=false}}
+  else if(y>lastScrollY+4){if(!topbarHidden){bar.classList.add('hide');topbarHidden=true}}
+  else if(y<lastScrollY-4){if(topbarHidden){bar.classList.remove('hide');topbarHidden=false}}
+  lastScrollY=y;
+}
+window.addEventListener('scroll',updateTopbar,{passive:true});
+$('btnToTop').onclick=()=>{try{if('scrollBehavior' in document.documentElement.style){window.scrollTo({top:0,behavior:'smooth'});return}}catch(e){}window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0};
+$('btnHomeTop').onclick=()=>{loadCatalog(1)};
+$('btnMore').onclick=loadMore;
+/* ============ 皮肤切换（深色 / 网易云，点右上角钮轮换，记 localStorage） ============ */
+var SKIN_KEY='zgps_skin_v1';
+var SKINS=['dark','netease'];
+var SKIN_NAMES={dark:'深色皮肤',netease:'网易云皮肤'};
+var curSkin=(function(){try{return localStorage.getItem(SKIN_KEY)||'dark'}catch(e){return 'dark'}})();
+function applySkin(s){if(SKINS.indexOf(s)<0)s='dark';curSkin=s;try{document.body.classList.remove('netease');if(s!=='dark')document.body.classList.add(s);localStorage.setItem(SKIN_KEY,s)}catch(e){}var b=$('btnSkin');if(b){b.classList.toggle('on-red',s==='netease')}}
+function toggleSkin(){var nx=SKINS[(SKINS.indexOf(curSkin)+1)%SKINS.length];applySkin(nx);toast('已切换：'+SKIN_NAMES[nx])}
+$('btnSkin').onclick=toggleSkin;
+applySkin(curSkin);
+$('btnClose').onclick=closeDetail;
+
+$('sheet').onclick=(e)=>{if(e.target===$('sheet'))closeDetail()};
+$('kw').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+$('filters').addEventListener('change',e=>{
+  const el=e.target;
+  if(!el||el.tagName!=='SELECT')return;
+  const key=el.dataset.fkey;
+  if(!key)return;
+  curSrc.onFilterChange(key,el.value);
+});
+applySrcUI();
+loadCatalog(1);
+</script>
+</body>
+</html>
