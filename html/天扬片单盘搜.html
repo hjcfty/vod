@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>天扬片单盘搜</title>
+<style>
+:root{--bg:#0b0c0f;--panel:rgba(255,255,255,.06);--panel-strong:rgba(255,255,255,.10);--line:rgba(255,255,255,.10);--line-strong:rgba(255,255,255,.18);--ink:#f5f2ec;--soft:#b9b4a8;--faint:#837d70;--gold:#e7b955;--gold-deep:#c79a33;--on-gold:#2a1c00;--gold-soft:rgba(231,185,85,.14);--safe-top:max(env(safe-area-inset-top,0px),0px);--safe-bottom:max(env(safe-area-inset-bottom,0px),0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Source Han Sans SC",system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit;cursor:pointer}
+input{font-family:inherit}
+.app{min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:0 14px}
+.topbar{position:sticky;top:0;z-index:20;padding-top:calc(var(--safe-top) + 8px);padding-bottom:8px;background:linear-gradient(to bottom,rgba(6,7,9,.97),rgba(6,7,9,.85) 70%,rgba(6,7,9,0))}
+.topbar .wrap{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.brand{display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-right:0;background:none;border:0;padding:6px 0 2px;text-align:center}
+.brand .logo{width:32px;height:32px;border-radius:9px;margin-right:10px;background:linear-gradient(140deg,#ffd874,var(--gold) 45%,#e2913a);display:flex;align-items:center;justify-content:center;color:var(--on-gold);font-weight:900;font-size:18px}
+.brand b{font-size:32px;font-weight:900;letter-spacing:4px;white-space:nowrap;background:linear-gradient(180deg,#ffe9a8,#e7b955 55%,#d18a2d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(231,185,85,.22))}
+.search-box{flex:1 1 auto;min-width:0;display:flex;align-items:center;height:42px;padding:0 6px 0 15px;background:var(--panel);border:1px solid var(--line);border-radius:999px}
+.search-box:focus-within{border-color:rgba(231,185,85,.5)}
+.search-box input{flex:1 1 auto;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--ink);font-size:15px;padding:0 10px}
+.search-box input::placeholder{color:var(--faint)}
+.search-box button{flex:0 0 auto;height:32px;padding:0 17px;border:0;border-radius:999px;background:var(--gold);color:var(--on-gold);font-weight:800;font-size:13px}
+.search-box button:active{background:var(--gold-deep)}
+.search-box button.sec{background:transparent;color:var(--gold);border:1px solid rgba(231,185,85,.5);margin-left:6px}
+.search-wrap{position:relative;width:100%}
+.history{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#17181c;border:1px solid var(--line-strong);border-radius:14px;padding:12px 12px 10px;box-shadow:0 12px 30px rgba(0,0,0,.5);max-height:50vh;overflow:auto}
+.history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.history-head span{font-size:13px;color:var(--faint)}
+.history-clear{width:100%;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--soft);font-size:14px;font-weight:700}
+.history-chips{display:flex;gap:8px;flex-wrap:wrap}
+.history-chip{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-size:13px;font-weight:700}
+.history-chip .x{background:none;border:0;color:var(--faint);font-size:16px;line-height:1;padding:0 2px}
+.plats{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.plats::-webkit-scrollbar{display:none}
+.plats button{flex:0 0 auto;height:35px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-size:14px;font-weight:700;white-space:nowrap}
+.plats button.on{background:var(--gold);border-color:transparent;color:var(--on-gold)}
+.filters{display:flex;gap:8px;overflow-x:auto;margin:4px 0 10px;flex-wrap:nowrap;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filters select{flex:0 0 auto;height:35px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:700;background:var(--panel);color:var(--soft);white-space:nowrap}
+.filters::-webkit-scrollbar{display:none}
+.filters select option{background:#1a1c20;color:var(--ink)}
+.status{font-size:12px;color:var(--faint);margin:8px 0;min-height:18px}
+.grid{display:flex;flex-wrap:wrap;gap:12px}
+.card{position:relative;text-align:left;padding:0;width:calc(33.333% - 8px);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer}
+@media(min-width:720px){.card{width:calc(25% - 9px)}}
+@media(min-width:1080px){.card{width:calc(20% - 9.6px)}}
+.card:hover{border-color:rgba(231,185,85,.5)}
+.card .poster{aspect-ratio:2/3;background:rgba(255,255,255,.04);overflow:hidden}
+.card .poster img{width:100%;height:100%;object-fit:cover;display:block}
+.card .poster .noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:13px}
+.card .meta{padding:8px 8px 10px}
+.card .name{font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .src{font-size:12px;color:var(--faint);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{display:block;width:100%;margin:18px 0 0;padding:12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--soft);font-size:15px;font-weight:700}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999;display:none}
+.sheet.active{display:block}
+.sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#121316;border-radius:18px 18px 0 0;padding:18px 16px 30px;border-top:1px solid var(--line-strong)}
+.sheet .close{position:absolute;top:10px;right:14px;font-size:22px;border:none;background:none;color:var(--soft)}
+.dt{display:flex;gap:14px}
+.dt img{width:110px;border-radius:10px;object-fit:cover}
+.dt h2{font-size:18px;line-height:1.4}
+.dt .m{font-size:13px;color:var(--faint);margin-top:6px;line-height:1.6}
+.dt .desc{font-size:13px;line-height:1.7;margin-top:10px;color:var(--soft)}
+.pan-title{font-size:18px;font-weight:800;margin:18px 0 10px;padding-left:12px;position:relative}
+.pan-title::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;border-radius:3px;background:linear-gradient(to bottom,#ffd874,var(--gold-deep))}
+.pan-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.pan-filters button{flex:0 0 auto;height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-size:13px;font-weight:700}
+.pan-filters button.on{background:var(--gold);border-color:transparent;color:var(--on-gold)}
+.pan-list{display:flex;flex-direction:column;gap:10px}
+.pan-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;text-align:left;background:var(--panel);width:100%}
+.pan-item:hover{border-color:rgba(231,185,85,.5)}
+.pan-item .tag{flex:none;padding:4px 10px;border-radius:20px;background:var(--gold);color:var(--on-gold);font-size:12px;font-weight:800}
+.pan-item .nm{flex:1;font-size:14px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pan-item .st{flex:none;font-size:12px;color:var(--faint)}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:10px 18px;border-radius:30px;font-size:14px;z-index:1000;display:none}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar"><div class="wrap">
+    <button class="brand" id="btnHomeTop"><b>天扬片单盘搜</b></button>
+    <div class="search-wrap">
+    <div class="search-box">
+      <input id="kw" placeholder="天扬搜影" enterkeyhint="search">
+      <button id="btnSearch">搜索</button>
+    </div>
+    <div class="history" id="historyBox" style="display:none"><div class="history-head"><span>搜索历史</span></div><div class="history-chips" id="historyChips"></div><button class="history-clear" id="btnClearHistory">清除记录</button></div>
+    </div>
+  </div></div>
+  <div class="wrap">
+  <div class="plats" id="plats"></div>
+  <div class="filters">
+    <select id="sortSel"></select>
+    <select id="typeSel"></select>
+    <select id="yearSel"></select>
+    <select id="genreSel"></select>
+    <select id="scoreSel"></select>
+    <select id="langSel"></select>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="grid" id="grid"></div>
+  <button class="more" id="btnMore" style="display:none">加载更多</button>
+  </div>
+</div>
+<div class="sheet" id="sheet"><div class="panel">
+  <button class="close" id="btnClose">×</button>
+  <div id="dtBox"></div>
+  <div class="pan-title" id="panTitle">网盘资源</div>
+  <div class="status" id="panStatus"></div>
+  <div class="pan-filters" id="panFilters"></div>
+  <div class="pan-list" id="panList"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ============ 通用 ============ */
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('show'),2500)}
+function escapeHtml(t){const d=document.createElement('div');d.textContent=t||'';return d.innerHTML}
+function clean(s){return String(s||'').replace(/\s+/g,' ').trim()}
+function abs(base,u){try{return new URL(u,base+'/').href}catch(e){return u||''}}
+function imgUrl(u){if(!u)return'';u=u.replace(/^\/\//,'https://');return u}
+function doc(h){return new DOMParser().parseFromString(h,'text/html')}
+/* ============ fm 桥接与请求层（天扬聚合同款：fm.req 优先，fetch 兜底，CORS 代理最后） ============ */
+let _fmReadyP=null;
+function fmReady(){
+  if(_fmReadyP)return _fmReadyP;
+  _fmReadyP=new Promise(res=>{
+    if(window.fm&&window.fm.req)return res(window.fm);
+    let t=0;const iv=setInterval(()=>{t+=60;if((window.fm&&window.fm.req)||t>4000){clearInterval(iv);res(window.fm||null)}},60);
+  });
+  return _fmReadyP;
+}
+const CORS_PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+async function req(url,timeoutSec=16,quiet=false,opts){
+  const _method=(opts&&opts.method==='POST')?'POST':'GET';
+  const _body=(opts&&opts.body!=null)?opts.body:'';
+  const fm=await fmReady();
+  if(fm&&fm.req){
+    const _init={method:_method,headers:{'User-Agent':'Mozilla/5.0','Referer':url},responseType:'text',timeout:timeoutSec};
+    if(_method==='POST'){_init.headers['Content-Type']='application/x-www-form-urlencoded';_init.body=_body}
+    let r=await fm.req(url,_init);
+    if(!r.ok)throw new Error(r.error||('HTTP '+r.status));
+    return r.body||'';
+  }
+  try{
+    const ac=new AbortController();const t=setTimeout(()=>ac.abort(),timeoutSec*1000);
+    let r;
+    try{r=await fetch(url,_method==='POST'?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:_body,signal:ac.signal}:{headers:{'User-Agent':'Mozilla/5.0'},signal:ac.signal})}finally{clearTimeout(t)}
+    return await r.text();
+  }catch(e){
+    let lastErr=e.message;
+    for(const mk of CORS_PROXIES){try{let r=await fetch(mk(url));if(r.ok){let t=await r.text();if(t)return t}lastErr='HTTP '+r.status}catch(err){lastErr=err.message}}
+    throw new Error(lastErr||'请求失败');
+  }
+}
+async function reqJson(url,timeoutSec=16){
+  const t=await req(url,timeoutSec,true);
+  return JSON.parse(t);
+}
+/* ============ TMDB 片单（追更 py 同款协议） ============ */
+const TMDB_KEY='2894d9a1baf7812b451de03c801b0281';
+const TMDB_BASES=['https://api.tmdb.org/3','https://api.themoviedb.org/3'];
+const TMDB_IMG='https://image.tmdb.org/t/p/w342';
+const PLATFORMS=[
+  {id:'gz_domestic',name:'国内聚合',net:'2007|1419|1330|1605|1631'},
+  {id:'gz_netflix',name:'Netflix',net:'213'},
+  {id:'gz_hbo',name:'HBO Max',net:'49'},
+  {id:'gz_disney',name:'Disney+',net:'2739'},
+  {id:'gz_appletv',name:'Apple TV+',net:'2552'},
+  {id:'gz_amazon',name:'Amazon Prime',net:'1024'},
+  {id:'gz_hulu',name:'Hulu',net:'453'},
+  {id:'gz_paramount',name:'Paramount+',net:'4330'},
+];
+const SORTS=[
+  {v:'next_episode',n:'追更模式'},
+  {v:'daily_airing',n:'今日播出'},
+  {v:'first_air_date.desc',n:'最新上线'},
+  {v:'popularity.desc',n:'综合热度'},
+];
+const TYPES=[
+  {v:'tv',n:'电视剧集'},
+  {v:'movie',n:'电影作品'},
+  {v:'anime',n:'动漫动画'},
+  {v:'variety',n:'综艺节目'},
+];
+const NET_OF={};PLATFORMS.forEach(p=>NET_OF[p.id]=p.net);
+async function tmdb(path,params){
+  const p=Object.assign({api_key:TMDB_KEY,language:'zh-CN'},params||{});
+  const qs=new URLSearchParams(p).toString();
+  let err=null;
+  for(const base of TMDB_BASES){
+    try{return await reqJson(base+path+'?'+qs,15)}catch(e){err=e}
+  }
+  throw err;
+}
+function vodFrom(media,item){
+  const name=item.name||item.title||'';
+  if(!name)return null;
+  const d=item.first_air_date||item.release_date||'';
+  const year=d?d.slice(0,4):'';
+  const vote=item.vote_average||0;
+  const rem=[];
+  if(vote)rem.push('⭐'+vote.toFixed(1));
+  if(year)rem.push(year);
+  return {media:media,id:item.id,name:name,pic:item.poster_path?(TMDB_IMG+item.poster_path):'',remarks:rem.join(' · '),year:year};
+}
+async function discover(tid,pg,sort,typ){
+  const media=(typ==='movie')?'movie':'tv';
+  const params={page:pg,with_networks:NET_OF[tid]};
+  if(typ==='anime')params.with_genres='16';
+  else if(typ==='variety')params.with_genres='10764|10767';
+  const today=new Date().toISOString().slice(0,10);
+  if(sort==='daily_airing'){
+    params.sort_by='popularity.desc';
+    if(media==='tv'){params['air_date.gte']=today;params['air_date.lte']=today}
+    else{params['primary_release_date.gte']=today;params['primary_release_date.lte']=today}
+  }else if(sort==='first_air_date.desc'){
+    params.sort_by=(media==='movie')?'primary_release_date.desc':'first_air_date.desc';
+  }else{
+    params.sort_by='popularity.desc';
+  }
+  if(curYear&&curYear!=='全部'){
+    if(curYear==='2014以前'){params[(media==='movie')?'primary_release_date.lte':'first_air_date.lte']='2014-12-31'}
+    else{params[(media==='movie')?'primary_release_year':'first_air_date_year']=curYear}
+  }
+  if(curGenre&&typ!=='anime'&&typ!=='variety')params.with_genres=curGenre;
+  if(curScore)params['vote_average.gte']=curScore;
+  if(curLang)params.with_original_language=curLang;
+  const data=await tmdb('/discover/'+media,params);
+  const list=(data.results||[]).map(it=>vodFrom(media,it)).filter(Boolean);
+  return {list:list,page:data.page||pg,pagecount:data.total_pages||pg,total:data.total_results||list.length};
+}
+async function tmdbSearch(key,pg){
+  const data=await tmdb('/search/multi',{query:key,page:pg});
+  const list=(data.results||[]).filter(it=>it.media_type==='tv'||it.media_type==='movie').map(it=>vodFrom(it.media_type,it)).filter(Boolean);
+  return {list:list,page:data.page||pg,pagecount:data.total_pages||pg,total:data.total_results||list.length};
+}
+async function tmdbDetail(media,id){
+  try{return await tmdb('/'+media+'/'+id,{})}catch(e){return {}}
+}
+</script>
+<script>
+/* ============ 盘搜站（天扬聚合 9 站，原样配置） ============ */
+const SITES=[
+  {id:'wanou',name:'玩偶',domains:['https://woggpan.888484.xyz','https://woggpan.xxooo.cf','https://www.wogg.net','https://wogg.xxooo.cf'],listSelector:'.module-item',searchListSelector:'.module-search-item',detailPanSelector:'.module-row-info p',searchUrl:'/vodsearch/-------------.html?wd={keyword}&page={page}'},
+  {id:'4kzn',name:'4K指南',domains:['https://4kzn.cc'],listSelector:'.book-card,.book-item,.post-item,.post,.item,.module-item,.post-list-item',searchListSelector:'.book-card,.book-item,.post-item,.post,.item,.module-item,.post-list-item',searchUrl:'/?post_type=book&s={keyword}'},
+  {id:'shandian',name:'闪电',domains:['http://sd.sduc.site','http://shandian.blog'],listSelector:'#main .module-item',searchListSelector:'.module-search-item',detailPanSelector:'.module-row-info p',searchUrl:'/index.php/vod/search/page/{page}/wd/{keyword}.html'},
+  {id:'zhainan',name:'至臻',domains:['https://v.time1080.xyz'],listSelector:'a.card,.grid .card',searchListSelector:'a.card,.grid .card',detailPanSelector:'.res-list a,.weui-cells a,a[href]',searchUrl:'/s.php?wd={keyword}'},
+  {id:'mizi',name:'米字',domains:['https://mizixing.com'],listSelector:'article.excerpt',searchListSelector:'article.excerpt',detailPanSelector:'a[href*="pan.quark"],a[href*="pan.baidu"],a[href*="pan.xunlei"],a[href*="aliyundrive"],a[href*="115.com"],a[href*="quark.cn"]',searchUrl:'/?s={keyword}'},
+  {id:'huajuan',name:'花卷',domains:['https://www.hjzhencai.top'],listSelector:'.module-item',searchListSelector:'.module-card-item',detailPanSelector:'a.down-card-url',searchUrl:'/index.php/vod/search/page/{page}/wd/{keyword}.html'},
+  {id:'dyyjv',name:'云集',type:'flarum',domains:['https://bbs.dyyjv.com'],pageSize:20,searchUrl:'/?q={keyword}'},
+  {id:'renren',name:'人人',domains:['https://www.rrdynb.com'],listSelector:'#movielist li',searchListSelector:'#movielist li,.stui-vodlist li',searchUrl:'/plus/search.php?q={keyword}'},
+  {id:'ouge',name:'讴歌',domains:['https://woog.nxog.eu.org','https://woog.430520.xyz','https://woog.nxog.fun'],listSelector:'#main .module-item',searchListSelector:'.module-search-item',detailPanSelector:'.module-row-info p'}
+];
+const SEARCH_URL_TEMPLATES=['/index.php/vod/search/page/{p}/wd/{kw}.html','/vodsearch/-------------.html?wd={kw}&page={p}','/index.php/vod/search/wd/{kw}.html','/vodsearch/{kw}----------{p}---.html','/index.php/vod/search.html?wd={kw}','/search.html?wd={kw}'];
+const DOMAIN_CACHE=(()=>{try{return JSON.parse(localStorage.getItem('zgps_domain_cache')||'{}')}catch(e){return {}}})();
+function _saveDomainCache(){try{localStorage.setItem('zgps_domain_cache',JSON.stringify(DOMAIN_CACHE))}catch(e){}}
+const SITE_MIN_GAP=600;
+const _siteLock={},_siteMeta={};
+function _siteM(id){return _siteMeta[id]||(_siteMeta[id]={last:0,backoffUntil:0})}
+function _gateSleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function get(site,path,timeoutSec=16,quiet=false,opts){
+  const sid=site&&site.id;const m=sid?_siteM(sid):null;
+  let attempt=0;
+  for(;;){
+    const prev=_siteLock[sid]||Promise.resolve();
+    let release;const next=new Promise(r=>release=r);if(sid)_siteLock[sid]=next;
+    let result,err;
+    try{
+      await prev;
+      if(m){const wb=Math.max(0,m.backoffUntil-Date.now());if(wb>0)await _gateSleep(wb);const since=Date.now()-m.last;if(since<SITE_MIN_GAP)await _gateSleep(SITE_MIN_GAP-since);m.last=Date.now()}
+      result=await _getInner(site,path,timeoutSec,quiet,opts);
+    }catch(e){err=e}finally{if(sid)release()}
+    if(err){
+      if(m&&/429/.test(err.message)&&attempt<3){attempt++;const delay=Math.min(8000,1200*Math.pow(2,attempt-1));m.backoffUntil=Date.now()+delay;await _gateSleep(delay);continue}
+      throw err;
+    }
+    return result;
+  }
+}
+async function _getInner(site,path,timeoutSec=16,quiet=false,opts){
+  if(path.startsWith('http')){
+    let h=await req(path,timeoutSec,quiet,opts);
+    if(!h||/just a moment|cf-browser|access denied/i.test(h))throw new Error('响应被拦截或为空');
+    let base=path;try{const u=new URL(path);base=u.protocol+'//'+u.host}catch(e){}
+    return{html:h,base};
+  }
+  const domains=site.domains;
+  const tryOne=async(d,to)=>{
+    const base=d.replace(/\/+$/,''),u=base+path;
+    let h=await req(u,to,quiet,opts);
+    if(!h||/just a moment|cf-browser|access denied/i.test(h))throw new Error('域名被拦截或无响应');
+    if(/domain is expired|your domain is expired|此域名|域名.*过期|停放|出售该域名|parked domain|coming soon|已经关站|站点已关闭|网站已关闭|关站维护/i.test(h)
+       &&!/module-item|module-search-item|vod\/detail|mac_url|mac_type|a\.card|res-it|宅男网盘|class="item"|data-date|广播剧|fangkong/i.test(h)){
+      throw new Error('域名已过期、关站或停放');
+    }
+    return{html:h,base,_domain:d};
+  };
+  if(domains.length===1)return await tryOne(domains[0],timeoutSec);
+  const cached=DOMAIN_CACHE[site.id];
+  if(cached&&domains.includes(cached)){
+    try{return await tryOne(cached,Math.min(timeoutSec,10))}catch(e){try{delete DOMAIN_CACHE[site.id];_saveDomainCache()}catch(_e){}}
+  }
+  return new Promise((resolve,reject)=>{
+    let pending=domains.length,lastErr='',settled=false;
+    domains.forEach(d=>{
+      const base=d.replace(/\/+$/,''),u=base+path;
+      req(u,timeoutSec,quiet,opts).then(h=>{
+        if(settled)return;
+        if(h&&!/just a moment|cf-browser|access denied/i.test(h)){settled=true;if(DOMAIN_CACHE[site.id]!==d){DOMAIN_CACHE[site.id]=d;_saveDomainCache()}resolve({html:h,base})}
+        else{lastErr='响应被拦截';if(--pending===0&&!settled)reject(new Error(lastErr||'全部域名失败'))}
+      }).catch(e=>{if(settled)return;lastErr=e.message;if(--pending===0&&!settled)reject(new Error(lastErr||'全部域名失败'))});
+    });
+  });
+}
+/* ============ 标题清洗与网盘识别（天扬聚合同款，精简） ============ */
+function stripHtmlTags(t){return String(t||'').replace(/<[^>]*>/g,'').trim()}
+function stripTitleNoise(t){
+  return String(t||'').replace(/^(?:立即|立刻|马上|火速|超清|高清|蓝光)?(?:播放|观看|看片|点播|追剧)[：:、\s]+/,'')
+    .replace(/(百度云|夸克|阿里云盘|迅雷|网盘)[^】】）)]{0,20}(下载|资源|合集)?\s*$/,'')
+    .replace(/\s*(下载|在线观看|免费观看|完整版|高清版)\s*$/,'').trim();
+}
+function stripPanNoise(t){
+  return String(t||'').replace(/《([^》]+)》[\s\S]*$/,'《$1》').replace(/(百度云网盘|夸克下载|阿里云盘|中字)[\s\S]*$/,'').trim();
+}
+function panType(u){
+  u=String(u||'').toLowerCase();
+  if(u.includes('pan.baidu'))return'百度';
+  if(u.includes('quark'))return'夸克';
+  if(u.includes('aliyun')||u.includes('alipan'))return'阿里';
+  if(u.includes('xunlei'))return'迅雷';
+  if(u.includes('guangya')||u.includes('光鸭'))return'光鸭';
+  if(u.includes('115.com')||u.includes('115cdn'))return'115';
+  if(/123(?:\d{2,4})?\.(?:com|cn|net)|123pan\.(?:com|cn)/.test(u))return'123';
+  if(u.includes('cloud.189'))return'天翼';
+  if(u.includes('caiyun')||u.includes('139'))return'移动';
+  if(u.includes('drive.uc.cn')||u.includes('uc123'))return'UC';
+  if(u.includes('mypikpak'))return'PikPak';
+  return'网盘';
+}
+function panColorKey(t){
+  const s=String(t||'').toLowerCase();
+  if(s.includes('quark')||s.includes('夸克'))return'quark';
+  if(s.includes('baidu')||s.includes('百度'))return'baidu';
+  if(s.includes('aliyun')||s.includes('alipan')||s.includes('阿里'))return'ali';
+  if(s.includes('xunlei')||s.includes('迅雷'))return'xunlei';
+  if(s.includes('115'))return'115';
+  if(s.includes('123'))return'123';
+  if(s.includes('cloud.189')||s.includes('天翼'))return'tianyi';
+  if(s.includes('drive.uc')||s==='uc'||s.includes('uc'))return'uc';
+  if(s.includes('caiyun')||s.includes('139')||s.includes('移动'))return'mobile';
+  if(s.includes('pikpak'))return'pikpak';
+  if(s.includes('guangya')||s.includes('光鸭'))return'guangya';
+  if(s.includes('magnet')||s.includes('磁力'))return'magnet';
+  return'other';
+}
+const PAN_RANK={quark:0,baidu:1,uc:2,'123':3,ali:4,xunlei:5,'115':6,tianyi:7,mobile:8,guangya:9,pikpak:10,other:20,magnet:90};
+function panRank(p){
+  const u=String(p.url||'').toLowerCase();
+  if(u.startsWith('magnet:')||u.startsWith('ed2k://'))return 90;
+  const k=panColorKey(p.type||p._plat||p.url||'');
+  return (PAN_RANK[k]!==undefined)?PAN_RANK[k]:20;
+}
+/* ============ 单站搜索 ============ */
+function cardFrom(el,base,site){
+  let a=el.querySelector('a[href]')||el.closest('a[href]')||el,href=a.getAttribute('href')||'';
+  let img=el.querySelector('img');
+  let title=a.getAttribute('title')||(img&&img.getAttribute('alt'))||clean((el.querySelector('.module-item-title,.module-search-item-title,.video-title,.title,.card-tt')||{}).textContent)||clean(a.textContent);
+  title=stripHtmlTags(title);
+  if(site&&site.id==='renren')title=stripPanNoise(title);
+  if(site&&site.id==='mizi'){
+    const raw=String(title||'');
+    const m=raw.match(/《([^》]+)》/);
+    if(m)title=m[1].trim();
+    else title=raw.replace(/^\[[^\]]*\]/,'').replace(/（\d{4}）[\s\S]*$/,'').replace(/\(\d{4}\)[\s\S]*$/,'').trim();
+  }
+  let picRaw=imgUrl(img&&(img.getAttribute('data-src')||img.getAttribute('data-original')||img.getAttribute('src'))||'');
+  let pic=picRaw?abs(base,picRaw):'';
+  let remark=clean(el.querySelector('.module-item-note,.module-search-item-note,.video-info,.note,.card-meta')?.textContent)||site.name;
+  if(site&&site.id==='mizi')remark='';
+  const cleanTitle=stripTitleNoise(title.replace(/\s+/g,' ')).slice(0,60);
+  return{title:cleanTitle,href:abs(base,href),pic:pic,remark:remark,siteId:site.id,siteName:site.name};
+}
+function _pickSearchEls(d,s){
+  const sels=[s.searchListSelector,'.module-search-item','.module-items .module-item','.module-list .module-item','.stui-vodlist__media','ul.stui-vodlist > li','.stui-vodlist li','.search-list li','.vodlist li','a.card','.grid .card','.module-item'].filter(Boolean);
+  for(const sel of sels){const els=[...d.querySelectorAll(sel)];if(els.length)return els}
+  return [];
+}
+function flarumExtract(text){
+  const t=String(text||'').trim();
+  if(t.charAt(0)==='{'){try{return JSON.parse(t)}catch(e){}}
+  const m=t.match(/<script id="flarum-json-payload"[^>]*>([\s\S]*?)<\/script>/i);
+  if(m){try{const o=JSON.parse(m[1]);if(o&&o.apiDocument)return o.apiDocument}catch(e){}}
+  return null;
+}
+function flarumCards(text,s,base){
+  let data=null;try{data=flarumExtract(text)}catch(e){return []}
+  if(!data||!Array.isArray(data.data))return [];
+  const posts={};
+  (data.included||[]).forEach(i=>{if(i&&i.type==='posts'&&i.id!=null)posts[i.id]=i});
+  const out=[];
+  data.data.forEach(x=>{
+    const a=(x&&x.attributes)||{};
+    const id=x&&x.id;
+    const _raw=String(a.title||'').replace(/\s+/g,' ').trim();
+    const _seg=_raw.split(/[丨｜|]/)[0].trim();
+    const title=stripTitleNoise(_seg.length>=2?_seg:_raw);
+    if(!title||!id)return;
+    const href=abs(base,'/d/'+id);
+    let pic='';
+    const rel=(((x.relationships||{}).firstPost||{}).data)||{};
+    const html=rel.id&&posts[rel.id]?String(((posts[rel.id].attributes)||{}).contentHtml||''):'';
+    if(html){const m=html.match(/<img[^>]+src=["']([^"']+)["']/i);if(m)pic=imgUrl(m[1])||''}
+    const yr=(String(a.title||'').match(/(?:19|20)\d{2}/)||[])[0]||'';
+    out.push({title:title.slice(0,60),href:href,pic:pic,remark:yr||s.name,siteId:s.id,siteName:s.name});
+  });
+  return out;
+}
+async function searchSite(s,q,timeoutSec=16){
+  const ekw=encodeURIComponent(q);
+  if(s.type==='flarum'&&s.searchUrl){
+    let list=[];
+    try{const r=await get(s,s.searchUrl.replace('{keyword}',ekw),timeoutSec,true);list=flarumCards(r.html,s,r.base)}catch(e){list=[]}
+    if(!list.length){
+      try{const r2=await get(s,'/api/discussions?filter%5Bq%5D='+ekw+'&page%5Blimit%5D=20&include=firstPost',timeoutSec,true);list=flarumCards(r2.html,s,r2.base)}catch(e){if(!list.length)throw e}
+    }
+    return list.slice(0,20);
+  }
+  let templates;
+  if(s.searchUrl){templates=[s.searchUrl.replace('{keyword}','{kw}').replace('{page}','{p}')] }
+  else{templates=SEARCH_URL_TEMPLATES.slice(0,2)}
+  let lastErr=null,anyOk=false;
+  for(const tpl of templates){
+    const path=tpl.replace(/\{kw\}/g,ekw).replace(/\{p\}/g,'1');
+    let r;
+    try{r=await get(s,path,timeoutSec,true)}catch(e){lastErr=e;continue}
+    anyOk=true;
+    const d=doc(r.html);
+    const els=_pickSearchEls(d,s);
+    let list=els.map(e=>cardFrom(e,r.base,s)).filter(x=>x.href&&x.title).slice(0,20);
+    if(!list.length&&/pan\.(?:baidu|quark)|aliyundrive|alipan|xunlei|115\.com|123(?:pan)?\.|cloud\.189|drive\.uc|magnet:|\/go\.php\?k=|data-k\s*=|res-it/i.test(r.html||'')){
+      const t=clean((d.querySelector('.pg-hd h1,h1,.res[data-title]')||{}).textContent||'').replace(/^搜索[：:]\s*/,'')||q;
+      const href=abs(r.base,path);
+      list=[{title:t,href:href,pic:'',remark:s.name,siteId:s.id,siteName:s.name}];
+    }
+    if(list.length)return list;
+  }
+  if(!anyOk&&lastErr)throw lastErr;
+  return [];
+}
+async function searchAllSites(keyword,onProgress){
+  const map=new Map();let done=0;const total=SITES.length;const CONC=5;const jobs=SITES.map(s=>({site:s,q:keyword}));let idx=0;
+  function flush(){if(onProgress)onProgress([...map.values()],done,total)}
+  async function worker(){
+    while(idx<jobs.length){
+      const job=jobs[idx++];if(!job)continue;
+      try{const list=await searchSite(job.site,job.q,16);list.forEach(x=>{const key=(x.siteId||'')+'|'+x.href;if(!map.has(key))map.set(key,x)})}catch(e){}
+      done++;flush();
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(CONC,jobs.length)},()=>worker()));
+  flush();
+  return [...map.values()];
+}
+</script>
+<script>
+/* ============ go.php 中转解析（天扬聚合同款） ============ */
+async function resolveGoPhpUrl(u,goK,baseOrigin){
+  try{
+    let k=goK||'';
+    if(!k){const m=String(u||'').match(/[?&]k=([^&]+)/i);if(m)k=decodeURIComponent(m[1])}
+    if(!k)return u;
+    let origin=baseOrigin||'';
+    if(!origin){try{origin=new URL(u).origin}catch(e){}}
+    if(!origin)origin='https://v.time1080.xyz';
+    origin=origin.replace(/\/+$/,'');
+    const jurl=origin+'/go.php?json=1&k='+encodeURIComponent(k);
+    try{
+      const body=await req(jurl,5,true);
+      let j=body;
+      if(typeof body==='string'){
+        const t=body.trim();
+        try{j=JSON.parse(t)}catch(e1){
+          const m=t.match(/\{[\s\S]*?"url"\s*:\s*"[^"]+"[\s\S]*?\}/);
+          if(m){try{j=JSON.parse(m[0])}catch(e2){j=null}}else j=null;
+        }
+      }
+      if(j&&j.url)return j.url;
+      if(j&&j.magnet)return (String(j.magnet).startsWith('magnet:')?j.magnet:'magnet:'+j.magnet);
+    }catch(eJson){}
+    try{
+      const page=await req(origin+'/go.php?k='+encodeURIComponent(k),5,true);
+      const t=String(page||'');
+      let m=t.match(/https?:\/\/(?:[\w.-]*\.)?(?:pan\.quark\.cn|pan\.baidu\.com|www\.aliyundrive\.com|www\.alipan\.com|aliyundrive\.com|alipan\.com|pan\.xunlei\.com|115\.com|115cdn\.[a-z0-9]+|cloud\.189\.cn|drive\.uc\.cn|mypikpak\.com)\/[A-Za-z0-9\-_/?=&%.#~+]*/i);
+      if(m)return m[0].replace(/&amp;/g,'&').replace(/[，。、）)]+$/,'');
+      m=t.match(/content=["']\s*0\s*;\s*url=([^"']+)/i);
+      if(m)return m[1].trim();
+    }catch(ePage){}
+  }catch(e){}
+  return u;
+}
+function isRealPanUrl(u){return !!u&&!/go\.php\?/i.test(u)&&/https?:\/\//i.test(u)}
+async function resolveGoPhpBatch(list,baseOrigin,limit){
+  limit=limit||8;
+  const need=list.filter(p=>p&&(p._goK||/go\.php\?/i.test(p.url||'')));
+  if(!need.length)return list;
+  const slice=need.slice(0,limit);const CONC=8;let i=0;
+  async function worker(){
+    while(i<slice.length){
+      const idx=i++;const p=slice[idx];
+      try{
+        const real=await resolveGoPhpUrl(p.url,p._goK,baseOrigin);
+        if(real&&real!==p.url&&!/go\.php\?/i.test(real)){p.url=real;const t=panType(real);if(t&&t!=='网盘')p.type=t}
+      }catch(e){}
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(CONC,slice.length)},()=>worker()));
+  return list;
+}
+/* ============ 详情页取网盘（天扬聚合同款，精简：直链 + a 链接 + 全页正则 + go.php） ============ */
+async function parseDetail(sources,filmTitle){
+  let results=await Promise.all(sources.slice(0,10).map(async src=>{
+    let s=SITES.find(x=>x.id===src.siteId)||SITES[0];
+    try{
+      let r=await get(s,src.href,14,true),d=doc(r.html);
+      let pans=[];
+      let txtEls=[...d.querySelectorAll(s.detailPanSelector||'.module-row-info p')];
+      txtEls.forEach(p=>{
+        let t=clean(p.textContent);
+        if(/^https?:/.test(t))pans.push({name:src.siteName+' · '+panType(t),url:t,type:panType(t),siteName:src.siteName});
+      });
+      [...d.querySelectorAll('a[href]')].forEach(a=>{
+        let u=a.getAttribute('href')||'';
+        if(/pan\.baidu|quark|aliyun|alipan|xunlei|115\.com|115cdn|123(?:\d{2,4})?\.(?:com|cn|net)|123pan\.(?:com|cn)|cloud\.189|caiyun|drive\.uc\.cn|mypikpak/i.test(u)){
+          let _nm=clean(a.textContent)||panType(u);
+          if(/^https?:\/\//i.test(_nm)&&_nm.length>36)_nm=panType(u);
+          pans.push({name:src.siteName+' · '+_nm,url:abs(r.base,u),type:panType(u),siteName:src.siteName});
+        }
+      });
+      const PLAT_ZH={quark:'夸克',baidu:'百度',ali:'阿里',aliyun:'阿里',alipan:'阿里',xunlei:'迅雷','115':'115','123':'123',tianyi:'天翼',uc:'UC',mobile:'移动',magnet:'磁力',pikpak:'PikPak',other:'网盘'};
+      const seenGo=new Set();
+      function pushGo(k,plat,nm,pwd,href){
+        k=String(k||'').trim();if(!k||seenGo.has(k))return;seenGo.add(k);
+        let goUrl='';
+        try{goUrl=abs(r.base,href||('/go.php?k='+encodeURIComponent(k)))}catch(e){goUrl=(r.base||'')+'/go.php?k='+encodeURIComponent(k)}
+        plat=String(plat||'other').toLowerCase();
+        const type=PLAT_ZH[plat]||panType(plat)||'网盘';
+        pans.push({name:type+(nm?(' · '+nm):''),_rawName:nm||'',url:goUrl,type:type,siteName:src.siteName,password:pwd||'',_goK:k,_plat:plat});
+      }
+      try{
+        d.querySelectorAll('a.res-it').forEach(a=>{
+          let k=(a.getAttribute('data-k')||'').trim();
+          const href=a.getAttribute('href')||'';
+          if(!k){const m=href.match(/[?&]k=([^&]+)/i);k=m?m[1]:''}
+          if(!k)return;
+          try{k=decodeURIComponent(k)}catch(e){}
+          const plat=(a.getAttribute('data-plat')||'').toLowerCase();
+          const nm=clean(a.getAttribute('data-name')||(a.querySelector('.res-nm')&&a.querySelector('.res-nm').textContent)||'');
+          const pwd=(a.getAttribute('data-pwd')||'').trim();
+          pushGo(k,plat,nm,pwd,href);
+        });
+      }catch(e){}
+      const RAW0=(r.html||'').replace(/\\\//g,'/');
+      try{
+        const reA=/<a\b[^>]*class=["'][^"']*res-it[^"']*["'][^>]*>/gi;let am;
+        while((am=reA.exec(RAW0))){
+          const tag=am[0];
+          let k=(tag.match(/data-k\s*=\s*["']([^"']+)["']/i)||[])[1]||'';
+          if(!k){const hm=tag.match(/href\s*=\s*["'][^"']*[?&]k=([^&"']+)/i);if(hm)k=hm[1]}
+          if(!k)continue;
+          try{k=decodeURIComponent(k)}catch(e){}
+          const plat=(tag.match(/data-plat\s*=\s*["']([^"']+)["']/i)||[])[1]||'';
+          const nm=(tag.match(/data-name\s*=\s*["']([^"']+)["']/i)||[])[1]||'';
+          const pwd=(tag.match(/data-pwd\s*=\s*["']([^"']*)["']/i)||[])[1]||'';
+          const href=(tag.match(/href\s*=\s*["']([^"']+)["']/i)||[])[1]||'';
+          pushGo(k,plat,nm,pwd,href);
+        }
+      }catch(e){}
+      const PAN_RE=/https?:\/\/(?:[\w.-]*\.)?(?:pan\.baidu\.com|pan\.quark\.cn|drive\.uc\.cn|aliyundrive\.com|alipan\.com|aliyunpan\.com|cloud\.189\.cn|115\.com|115cdn\.[a-z0-9]+|123[a-z0-9]*\.(?:com|cn|net)|caiyun\.139\.com|pan\.xunlei\.com|mypikpak\.com|lanzou[a-z]*\.[a-z]+|feijipan\.com|f\.ws[a-z0-9.]+)\/[A-Za-z0-9\-_/?=&%.#~+]*/gi;
+      let mm;
+      while((mm=PAN_RE.exec(RAW0))){
+        let u=mm[0].replace(/&amp;/g,'&').replace(/[，。、）)]+$/,'');
+        pans.push({name:src.siteName+' · '+panType(u),url:u,type:panType(u),siteName:src.siteName});
+      }
+      return pans;
+    }catch(e){return []}
+  }));
+  let all=results.flat();
+  let seen=new Set();
+  all=all.filter(x=>x.url&&!seen.has(x.url)&&(seen.add(x.url)||true));
+  // go.php 中转：先解前 8 条，剩下的后台不再追（避免详情卡住）
+  const direct=all.filter(p=>!(p._goK||/go\.php\?/i.test(p.url||'')));
+  const go=all.filter(p=>(p._goK||/go\.php\?/i.test(p.url||'')));
+  let ready=[];
+  if(go.length){
+    let origin='https://v.time1080.xyz';
+    try{if(go[0]&&go[0].url)origin=new URL(go[0].url).origin}catch(e){}
+    try{await Promise.race([resolveGoPhpBatch(go.slice(0,8),origin,8),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+    ready=go.slice(0,8).filter(p=>isRealPanUrl(p.url));
+  }
+  all=direct.concat(ready);
+  seen=new Set();
+  all=all.filter(x=>x.url&&!seen.has(x.url)&&(seen.add(x.url)||true));
+  // 追更同款：磁力/电驴不入列（push 接不了）
+  all=all.filter(x=>!/^magnet:/i.test(x.url||'')&&!/^ed2k:/i.test(x.url||''));
+  // 名称统一：平台 · 片名（资源名为空或只有平台名时用片名补）
+  all.forEach(p=>{
+    let nm=String(p._rawName||'').trim();
+    if(!nm){
+      const t=String(p.name||'').replace(/^[^·•]+[·•]\s*/,'').trim();
+      if(t&&t!==p.type)nm=t;
+    }
+    if(!nm)nm=filmTitle||'';
+    p.displayName=p.type+(nm?(' · '+nm):'');
+  });
+  all.sort((a,b)=>{const wa=(a.siteName==='玩偶')?0:1,wb=(b.siteName==='玩偶')?0:1;if(wa!==wb)return wa-wb;return panRank(a)-panRank(b)});
+  return all;
+}
+/* ============ 播放：fm.pan.play 直接跳（天扬搜影 playPan 网盘分支原样） ============ */
+async function playPan(p,film){
+  let u=p.url||'';
+  const title=(film&&film.name)||p.title||p.name||'';
+  const pwd=p.password||p.pwd||'';
+  if(/go\.php\?/i.test(u)){
+    try{const real=await resolveGoPhpUrl(u,p._goK);if(real&&!/go\.php\?/i.test(real)){u=real;p.url=real}}catch(e){}
+  }
+  if(!isRealPanUrl(u)){toast('这条还不是真实网盘链接，换一条');return}
+  const fm=window.fm||(await fmReady());
+  const pic=(film&&film.pic)||'';
+  const meta={vod_name:title,vod_pic:pic,wallPic:pic,pic:pic,cover:pic,type_name:String(p.type||''),vod_content:String((film&&film.desc)||''),vod_year:String((film&&film.year)||''),vod_source:String(p.siteName||'')};
+  if(fm&&fm.pan&&fm.pan.play&&!String(u).startsWith('magnet:')){
+    try{
+      let type=panColorKey(p.type||p._plat||u);
+      if(type==='other')type=panColorKey(u);
+      if(type==='other')type='quark';
+      const imgFields=pic?{pic:pic,wallPic:pic,vod_pic:pic,poster:pic,image:pic,cover:pic,vodPic:pic}:{};
+      try{await fm.pan.play(Object.assign({type:type,url:u,password:pwd,title:title,name:title},meta,imgFields));return}catch(eFull){}
+      await fm.pan.play(Object.assign({type:type,url:u,password:pwd,title:title,name:title},imgFields));
+      return;
+    }catch(e){}
+  }
+  if(fm&&fm.play){
+    try{
+      const playUrl=u.startsWith('magnet:')?u:'push://'+u;
+      try{await fm.play(playUrl,title,Object.assign({pic:pic,wallPic:pic},meta));return}catch(e1){}
+      try{await fm.play(playUrl,title,{pic:pic,wallPic:pic});return}catch(e2){}
+      await fm.play(playUrl,title);
+      return;
+    }catch(e){}
+  }
+  location.href=u;
+}
+</script>
+<script>
+/* ============ 界面：片单 → 点片 → 盘搜 → 播放 ============ */
+let curPlat='gz_domestic',curSort='next_episode',curType='tv',curPage=1,curPagecount=1,curMode='catalog',curKw='',curList=[],savedCatalogPage=1;
+let curYear='全部',curGenre='',curScore='',curLang='';
+const YEARS=['全部','2026','2025','2024','2023','2022','2021','2020','2019','2018','2017','2016','2015','2014以前'];
+const GENRES_MOVIE=[{v:'',n:'全部题材'},{v:'18',n:'剧情'},{v:'35',n:'喜剧'},{v:'28',n:'动作'},{v:'878',n:'科幻'},{v:'16',n:'动画'},{v:'80',n:'犯罪'},{v:'9648',n:'悬疑'},{v:'10749',n:'爱情'},{v:'27',n:'恐怖'},{v:'99',n:'纪录'},{v:'10751',n:'家庭'},{v:'12',n:'冒险'},{v:'14',n:'奇幻'},{v:'10752',n:'战争'},{v:'36',n:'历史'}];
+const GENRES_TV=[{v:'',n:'全部题材'},{v:'18',n:'剧情'},{v:'35',n:'喜剧'},{v:'10759',n:'动作冒险'},{v:'16',n:'动画'},{v:'80',n:'犯罪'},{v:'99',n:'纪录'},{v:'10751',n:'家庭'},{v:'10762',n:'儿童'},{v:'9648',n:'悬疑'},{v:'10763',n:'新闻'},{v:'10764',n:'真人秀'},{v:'10765',n:'科幻奇幻'},{v:'10766',n:'肥皂剧'},{v:'10767',n:'脱口秀'},{v:'10768',n:'战争政治'},{v:'37',n:'西部'}];
+const SCORE_OPTS=[{v:'',n:'全部评分'},{v:'7',n:'7分以上'},{v:'8',n:'8分以上'},{v:'9',n:'9分以上'}];
+const LANG_OPTS=[{v:'',n:'全部语言'},{v:'zh',n:'国语'},{v:'en',n:'英语'},{v:'ja',n:'日语'},{v:'ko',n:'韩语'}];
+let detailFilm=null,detailGen=0,sheetOpen=false,curPans=[],curPanFilter='全部';
+const HIST_KEY='zgps_search_history';
+let historyOpen=false,historyBlurTimer=null;
+function getHistory(){try{return JSON.parse(localStorage.getItem(HIST_KEY)||'[]')}catch(e){return []}}
+function saveHistory(l){try{localStorage.setItem(HIST_KEY,JSON.stringify(l))}catch(e){}}
+function addHistory(kw){kw=String(kw||'').trim();if(!kw)return;let list=getHistory().filter(i=>i!==kw);list.unshift(kw);if(list.length>12)list=list.slice(0,12);saveHistory(list);renderHistory()}
+function renderHistory(){
+  const list=getHistory();
+  $('historyBox').style.display=(historyOpen&&list.length)?'block':'none';
+  $('historyChips').innerHTML=list.map((kw,i)=>'<button class="history-chip" data-i="'+i+'"><span>'+escapeHtml(kw)+'</span><span class="x" data-del="'+i+'">×</span></button>').join('');
+  $('historyChips').querySelectorAll('.history-chip').forEach(ch=>{
+    ch.onclick=(e)=>{
+      const del=e.target.closest?e.target.closest('[data-del]'):null;
+      if(del){e.stopPropagation();clearTimeout(historyBlurTimer);historyOpen=true;const idx=parseInt(del.dataset.del,10);const l=getHistory();l.splice(idx,1);saveHistory(l);renderHistory();return}
+      const kw=list[parseInt(ch.dataset.i,10)];
+      if(kw){historyOpen=false;$('kw').value=kw;doTmdbSearch()}
+    };
+  });
+}
+function $(id){return document.getElementById(id)}
+function setStatus(t){$('status').textContent=t||''}
+function renderPlats(){
+  $('plats').innerHTML=PLATFORMS.map(p=>'<button data-id="'+p.id+'" class="'+(p.id===curPlat?'on':'')+'">'+escapeHtml(p.name)+'</button>').join('');
+  $('plats').querySelectorAll('button').forEach(b=>b.onclick=()=>{curPlat=b.dataset.id;renderPlats();loadCatalog(1)});
+}
+function renderFilters(){
+  $('sortSel').innerHTML=SORTS.map(s=>'<option value="'+s.v+'"'+(s.v===curSort?' selected':'')+'>'+escapeHtml(s.n)+'</option>').join('');
+  $('typeSel').innerHTML=TYPES.map(s=>'<option value="'+s.v+'"'+(s.v===curType?' selected':'')+'>'+escapeHtml(s.n)+'</option>').join('');
+  $('yearSel').innerHTML=YEARS.map(y=>'<option value="'+y+'"'+(y===curYear?' selected':'')+'>'+(y==='全部'?'全部年份':y+'年')+'</option>').join('');
+  const glist=(curType==='movie')?GENRES_MOVIE:GENRES_TV;
+  $('genreSel').innerHTML=glist.map(g=>'<option value="'+g.v+'"'+(g.v===curGenre?' selected':'')+'>'+escapeHtml(g.n)+'</option>').join('');
+  $('genreSel').disabled=(curType==='anime'||curType==='variety');
+  $('scoreSel').innerHTML=SCORE_OPTS.map(s=>'<option value="'+s.v+'"'+(s.v===curScore?' selected':'')+'>'+escapeHtml(s.n)+'</option>').join('');
+  $('langSel').innerHTML=LANG_OPTS.map(s=>'<option value="'+s.v+'"'+(s.v===curLang?' selected':'')+'>'+escapeHtml(s.n)+'</option>').join('');
+}
+function renderGrid(list,append){
+  if(!append)$('grid').innerHTML='';
+  if(!list.length&&!append){$('grid').innerHTML='<div style="grid-column:1/-1;color:#999;font-size:14px;padding:20px 0">没有数据，换个平台 / 排序 / 类型试试</div>';return}
+  const html=list.map((v,i)=>{
+    const idx=append?curList.length-list.length+i:i;
+    const pic=v.pic?'<img src="'+escapeHtml(v.pic)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'<div class="noimg">无图</div>';
+    return '<div class="card" data-idx="'+idx+'"><div class="poster">'+pic+'</div><div class="meta"><div class="name">'+escapeHtml(v.name)+'</div><div class="src">'+escapeHtml(v.remarks||'')+'</div></div></div>';
+  }).join('');
+  $('grid').insertAdjacentHTML('beforeend',html);
+  $('grid').querySelectorAll('.card').forEach(c=>{
+    if(c.dataset.bound)return;c.dataset.bound='1';
+    c.onclick=()=>openDetail(curList[parseInt(c.dataset.idx,10)]);
+  });
+}
+async function loadCatalog(page){
+  curMode='catalog';curPage=page||1;
+  setStatus('正在拉 TMDB 片单…');
+  $('btnMore').style.display='none';
+  try{
+    const r=await discover(curPlat,curPage,curSort,curType);
+    curPagecount=r.pagecount||1;
+    if(curPage===1)curList=r.list;else curList=curList.concat(r.list);
+    renderGrid(r.list,curPage>1);
+    $('btnMore').style.display=(curPage<curPagecount)?'block':'none';
+    setStatus('共 '+r.total+' 条 · 第 '+curPage+' / '+curPagecount+' 页');
+  }catch(e){
+    setStatus('片单拉取失败：'+e.message);
+    if(curPage===1)renderGrid([]);
+  }
+}
+async function loadSearchResults(kw,page){
+  curMode='search';curKw=kw;curPage=page||1;
+  setStatus('正在 TMDB 搜「'+kw+'」…');
+  $('btnMore').style.display='none';
+  try{
+    const r=await tmdbSearch(kw,curPage);
+    curPagecount=r.pagecount||1;curList=r.list;
+    renderGrid(r.list,false);
+    $('btnMore').style.display=(curPage<curPagecount)?'block':'none';
+    setStatus('搜到 '+r.total+' 条 · 第 '+curPage+' / '+curPagecount+' 页 · 点片后自动盘搜');
+  }catch(e){
+    setStatus('搜索失败：'+e.message);
+    renderGrid([]);
+  }
+}
+async function doTmdbSearch(){
+  const kw=$('kw').value.trim();
+  if(!kw){toast('先输入片名');return}
+  if(curMode==='catalog')savedCatalogPage=curPage;
+  historyOpen=false;addHistory(kw);
+  try{history.pushState({zgps:'search',kw:kw},'')}catch(e){}
+  await loadSearchResults(kw,1);
+}
+async function loadMore(){
+  if(curPage>=curPagecount)return;
+  curPage++;
+  setStatus('正在拉第 '+curPage+' 页…');
+  try{
+    let r;
+    if(curMode==='search')r=await tmdbSearch(curKw,curPage);
+    else r=await discover(curPlat,curPage,curSort,curType);
+    curPagecount=r.pagecount||curPage;curList=curList.concat(r.list);
+    renderGrid(r.list,true);
+    $('btnMore').style.display=(curPage<curPagecount)?'block':'none';
+    setStatus('第 '+curPage+' / '+curPagecount+' 页');
+  }catch(e){curPage--;setStatus('加载失败：'+e.message)}
+}
+function coreTitle(name){
+  return String(name||'').replace(/《/g,'').replace(/》/g,'').replace(/（\d{4}）/g,'').replace(/\(\d{4}\)/g,'').replace(/第[一二三四五六七八九十\d]+季/g,'').replace(/S\d+/gi,'').trim();
+}
+async function openDetail(film){
+  if(!film)return;
+  detailFilm=film;detailGen++;
+  const gen=detailGen;
+  $('dtBox').innerHTML='<div class="dt">'+(film.pic?'<img src="'+escapeHtml(film.pic)+'">':'')+'<div><h2>'+escapeHtml(film.name)+'</h2><div class="m">'+escapeHtml(film.remarks||'')+'</div><div class="desc" id="dtDesc">正在读简介…</div></div></div>';
+  $('panList').innerHTML='';$('panFilters').innerHTML='';curPans=[];curPanFilter='全部';
+  $('panStatus').textContent='正在 9 个盘搜站搜《'+film.name+'》…';
+  $('panTitle').textContent='网盘资源';
+  $('sheet').classList.add('active');sheetOpen=true;document.body.style.overflow='hidden';document.documentElement.style.overflow='hidden';try{if(!history.state||history.state.zgps!=='detail')history.pushState({zgps:'detail'},'')}catch(e){}
+  // TMDB 详情补简介（不阻塞盘搜）
+  tmdbDetail(film.media,film.id).then(info=>{
+    if(gen!==detailGen)return;
+    const desc=info.overview||'';
+    const genres=(info.genres||[]).map(g=>g.name).join(' / ');
+    const d=info.first_air_date||info.release_date||'';
+    const el=document.getElementById('dtDesc');
+    if(el)el.textContent=desc||'暂无简介';
+    detailFilm=Object.assign({},film,{desc:desc,genres:genres,year:d?d.slice(0,4):film.year});
+  }).catch(e=>{});
+  // 盘搜：先全站搜，再按片名挑最贴的卡片进详情取网盘
+  try{
+    const kw=coreTitle(film.name);
+    const cards=await searchAllSites(kw,(arr,done,total)=>{if(gen===detailGen)$('panStatus').textContent='已搜 '+done+' / '+total+' 站 · 找到 '+arr.length+' 条结果…'});
+    if(gen!==detailGen)return;
+    if(!cards.length){$('panStatus').textContent='9 个站都没搜到《'+film.name+'》，换个片名或直接在搜索框搜';return}
+    // 挑卡片：标题含核心片名（或核心片名含标题）优先，同站只留第一条，最多 10 条进详情
+    const core=kw.replace(/\s+/g,'');
+    const scored=cards.map(c=>{
+      const t=String(c.title||'').replace(/\s+/g,'');
+      let score=0;
+      if(t===core)score=100;
+      else if(t.includes(core)||core.includes(t))score=80;
+      else if(core.length>=2&&t.includes(core.slice(0,2)))score=40;
+      return{card:c,score:score};
+    }).sort((a,b)=>b.score-a.score);
+    const picked=[];const seenSite=new Set();
+    for(const s of scored){
+      if(picked.length>=10)break;
+      if(s.score<=0&&picked.length>=3)break;
+      if(seenSite.has(s.card.siteId))continue;
+      seenSite.add(s.card.siteId);picked.push(s.card);
+    }
+    const sources=(picked.length?picked:cards.slice(0,10)).sort((a,b)=>((a.siteId==='wanou'?0:1)-(b.siteId==='wanou'?0:1)));
+    if(gen!==detailGen)return;
+    $('panStatus').textContent='正在进 '+sources.length+' 个详情页取网盘链接…';
+    const pans=await parseDetail(sources,film.name);
+    if(gen!==detailGen)return;
+    if(!pans.length){$('panStatus').textContent='搜到了结果，但详情页里没取到网盘链接（可能是站改版或要验证码）';return}
+    curPans=pans;curPanFilter='全部';
+    $('panStatus').textContent='共 '+pans.length+' 条网盘资源';
+    $('panTitle').textContent='网盘资源（'+pans.length+'）';
+    renderPanFilters();renderPanList();
+  }catch(e){
+    if(gen===detailGen)$('panStatus').textContent='盘搜失败：'+e.message;
+  }
+}
+function renderPanFilters(){
+  const order=[];
+  curPans.forEach(p=>{if(p.type&&order.indexOf(p.type)<0)order.push(p.type)});
+  const counts={};curPans.forEach(p=>{counts[p.type]=(counts[p.type]||0)+1});
+  const labels=['全部'].concat(order);
+  $('panFilters').innerHTML=labels.map(l=>{
+    const c=(l==='全部')?curPans.length:(counts[l]||0);
+    return '<button data-f="'+escapeHtml(l)+'" class="'+(l===curPanFilter?'on':'')+'">'+escapeHtml(l)+'（'+c+'）</button>';
+  }).join('');
+  $('panFilters').querySelectorAll('button').forEach(b=>{b.onclick=()=>{curPanFilter=b.dataset.f;renderPanFilters();renderPanList()}});
+}
+function renderPanList(){
+  const film=detailFilm||{};
+  const list=(curPanFilter==='全部')?curPans:curPans.filter(p=>p.type===curPanFilter);
+  $('panList').innerHTML=list.map((p,i)=>{
+    const pwd=p.password?(' · 提取码 '+escapeHtml(p.password)):'';
+    return '<button class="pan-item" data-i="'+i+'"><span class="tag">'+escapeHtml(p.type||'网盘')+'</span><span class="nm">'+escapeHtml(p.displayName||p.name||p.url)+pwd+'</span><span class="st">'+escapeHtml(p.siteName||'')+'</span></button>';
+  }).join('');
+  $('panList').querySelectorAll('.pan-item').forEach(b=>{
+    b.onclick=()=>{
+      const p=list[parseInt(b.dataset.i,10)];
+      let url=p.url||'';
+      if(p.password&&url.indexOf('pwd=')<0)url+=((url.indexOf('?')>=0)?'&':'?')+'pwd='+encodeURIComponent(p.password);
+      playPan(Object.assign({},p,{url:url}),detailFilm||film);
+    };
+  });
+}
+function hideSheet(){$('sheet').classList.remove('active');sheetOpen=false;detailGen++;document.body.style.overflow='';document.documentElement.style.overflow=''}
+function closeDetail(){if(!sheetOpen)return;if(history.state&&history.state.zgps==='detail'){history.back()}else{hideSheet()}}
+window.addEventListener('popstate',(e)=>{
+  if(sheetOpen){hideSheet();return}
+  const st=e.state;
+  if(st&&st.zgps==='search'){$('kw').value=st.kw||'';loadSearchResults(st.kw,1);return}
+  if(curMode==='search'){$('kw').value='';curMode='catalog';loadCatalog(savedCatalogPage||1);return}
+});
+$('btnSearch').onclick=doTmdbSearch;
+$('btnClearHistory').onclick=()=>{saveHistory([]);renderHistory();toast('已清除搜索历史')};
+$('kw').addEventListener('focus',()=>{historyOpen=true;renderHistory()});
+$('kw').addEventListener('blur',()=>{clearTimeout(historyBlurTimer);historyBlurTimer=setTimeout(()=>{historyOpen=false;renderHistory()},200)});
+document.addEventListener('click',(e)=>{if(!e.target.closest||!e.target.closest('.search-wrap')){historyOpen=false;renderHistory()}});
+window.addEventListener('scroll',()=>{if(historyOpen){historyOpen=false;renderHistory()}if(document.activeElement===$('kw'))$('kw').blur()},{passive:true});
+$('btnHomeTop').onclick=()=>{loadCatalog(1)};
+$('btnMore').onclick=loadMore;
+$('btnClose').onclick=closeDetail;
+$('sheet').onclick=(e)=>{if(e.target===$('sheet'))closeDetail()};
+$('kw').addEventListener('keydown',e=>{if(e.key==='Enter')doTmdbSearch()});
+$('sortSel').onchange=()=>{curSort=$('sortSel').value;loadCatalog(1)};
+$('typeSel').onchange=()=>{curType=$('typeSel').value;curGenre='';renderFilters();loadCatalog(1)};
+$('yearSel').onchange=()=>{curYear=$('yearSel').value;loadCatalog(1)};
+$('genreSel').onchange=()=>{curGenre=$('genreSel').value;loadCatalog(1)};
+$('scoreSel').onchange=()=>{curScore=$('scoreSel').value;loadCatalog(1)};
+$('langSel').onchange=()=>{curLang=$('langSel').value;loadCatalog(1)};
+renderPlats();renderFilters();renderHistory();loadCatalog(1);
+</script>
+</body>
+</html>
