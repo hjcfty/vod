@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天扬APP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg,#141824 0%,#202940 100%);
+            color:#ffffff;
+            min-height:100vh;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            padding:20px;
+        }
+        .container{
+            max-width:520px;
+            width:100%;
+            text-align:center;
+        }
+        .logo-box{
+            margin-bottom:40px;
+        }
+        .logo-title{
+            font-size:42px;
+            font-weight:700;
+            letter-spacing:2px;
+            color:#ffffff;
+            margin-bottom:12px;
+        }
+        .sub-desc{
+            font-size:17px;
+            color:#b0b8d0;
+        }
+        .download-card{
+            background:rgba(255,255,255,0.06);
+            border:1px solid rgba(255,255,255,0.12);
+            border-radius:18px;
+            padding:45px 30px;
+            backdrop-filter: blur(10px);
+        }
+        .tip-text{
+            color:#a8b2cc;
+            font-size:15px;
+            margin-bottom:32px;
+        }
+        .download-btn{
+            display:block;
+            text-decoration:none;
+            background: linear-gradient(90deg,#2563eb,#3b82f6);
+            color:#fff;
+            font-size:20px;
+            font-weight:600;
+            padding:18px 0;
+            border-radius:12px;
+            transition: all 0.25s ease;
+            box-shadow:0 8px 24px rgba(37, 99, 235, 0.35);
+        }
+        .download-btn:hover{
+            transform: translateY(-3px);
+            box-shadow:0 12px 32px rgba(37, 99, 235, 0.45);
+        }
+        .footer-info{
+            margin-top:40px;
+            font-size:13px;
+            color:#78829c;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="logo-box">
+            <h1 class="logo-title">天扬APP</h1>
+            <p class="sub-desc">影视APP</p>
+        </div>
+
+        <div class="download-card">
+            <p class="tip-text">点击下方按钮，下载安卓APK安装包</p>
+            <!-- =====================下载地址配置区=====================
+        后续自动更换地址，只需要修改下面 js 里面的 downloadUrl 的值即可
+        当前下载地址：https://cfty.kdns.fr/影视516.apk
+        ========================================================= -->
+            <a id="mainDownload" class="download-btn">立即下载 APK</a>
+        </div>
+
+        <div class="footer-info">
+            © 天扬APP下载页
+        </div>
+    </div>
+
+    <script>
+        //【下载地址，后续程序自动修改此变量即可】
+        const downloadUrl = "https://cfty.kdns.fr/影视516.apk";
+        document.getElementById("mainDownload").href = downloadUrl;
+    </script>
+
+</body>
+
+</html>
