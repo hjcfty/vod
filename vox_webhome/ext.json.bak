@@ -1,0 +1,196 @@
+{
+    "selfKey": "webhome",
+    "sites":[
+        {
+            "key": "Yxhj",
+            "name": "游戏合集",
+            "type": 3,
+            "api": "csp_Yxhj",
+            "folder": "./html/game.json",
+            "pic": "https://gips2.baidu.com/it/u=4223283450,2506453931&fm=3074&app=3074&f=JPEG",
+            "proxy": "noproxy",
+            "chromeMode": "edge"
+        },
+        {
+            "key": "netease_local_molan.",
+            "name": "🐶网易云音乐",
+            "type": 3,
+            "api": "./api/netease_local_molan.js",
+            "homePage": "https://sps.yy-gp.com/h65jq/i.html"
+        },
+        {
+            "key": "影视下载",
+            "name": "天扬APP下载",
+            "type": 3,
+            "api": "csp_天扬下载",
+            "pic": "https://img1.tucang.cc/api/image/show/e1e010e963362a803772e929d601d9a4",
+            "homePage": "https://cfty.kdns.fr/tyapp.html"
+        },
+        {
+            "key": "tyy",
+            "name": "天扬带你听",
+            "type": 3,
+            "api": "csp_带你听",
+            "pic": "https://img1.tucang.cc/api/image/show/e4835a9748e33fd5e165786a40a8cf57",
+            "homePage": "http://cfty.de5.net/music/index.html"
+        },
+        {
+            "key": "天扬导航",
+            "name": "天扬导航页",
+            "type": 3,
+            "api": "csp_天扬导航",
+            "pic": "https://img1.tucang.cc/api/image/show/a8c7f9d837f859f81ae66e42c2a35b7f",
+            "homePage": "http://cfty.de5.net/html/天扬导航终极版.html"
+        },
+        {
+            "key": "天扬搜",
+            "name": "天扬聚合搜",
+            "type": 3,
+            "api": "csp_天扬搜",
+            "pic": "https://img1.tucang.cc/api/image/show/896ced313d57c0568e7a733eb51fc35d",
+            "homePage": "http://cfty.de5.net/html/天扬聚合搜完美版.html"
+        },
+        {
+            "key": "tyyy",
+            "name": "天扬音乐",
+            "type": 3,
+            "api": "csp_音乐",
+            "pic": "https://img1.tucang.cc/api/image/show/e4835a9748e33fd5e165786a40a8cf57",
+            "homePage": "http://cfty.de5.net/html/天扬音乐.html"
+        },
+        {
+            "key": "Qxin",
+            "name": "就爱听音乐",
+            "type": 3,
+            "api": "csp_Qyin",
+            "homePage": "https://am-4u2.pages.dev/",
+            "pic": "https://img1.tucang.cc/api/image/show/e4835a9748e33fd5e165786a40a8cf57",
+            "proxy": "noproxy",
+            "chromeMode": "edge"
+        },
+        {
+            "key": "XBW",
+            "name": "天扬游戏合集",
+            "type": 3,
+            "api": "csp_XBW",
+            "homePage": "http://cfty.de5.net/html/天扬游戏.html",
+            "pic": "https://img1.tucang.cc/api/image/show/8f4cb9ac80d74a7cae451a5ebc6477a8",
+            "proxy": "noproxy",
+            "chromeMode": "edge"
+        },
+        {
+            "key": "聚合",
+            "name": "虎牙聚合",
+            "type": 3,
+            "api": "csp_聚合",
+            "pic": "https://cdn-visitor-eo.7moor-fs2.com/im/1cf621c0-5c37-11e9-9460-658dbd81beae/2026-09-14-08:18:02/1789345082920/ff909da8-3fa7-4901-89df-c17962a7912b.png",
+            "homePage": "https://live-a3r.pages.dev/"
+        },
+        {
+            "key": "哔哩",
+            "name": "哔哩哔哩",
+            "type": 3,
+            "api": "csp_哔哩",
+            "pic": "https://cdn-visitor-eo.7moor-fs2.com/im/1cf621c0-5c37-11e9-9460-658dbd81beae/2026-09-14-08:24:16/1789345456195/e77ec592-8e6c-4520-8697-bfb4695b2406.png",
+            "homePage": "https://bili-1k4.pages.dev/"
+        },
+        {
+            "key": "wo",
+            "name": "玩偶盘搜",
+            "type": 3,
+            "api": "csp_玩偶",
+            "pic": "https://img1.tucang.cc/api/image/show/e5b654f70ce6a9e06d371d0a2f1c5cff",
+            "homePage": "https://wo.vivas.cc.cd"
+        },
+        {
+            "key": "pm原版",
+            "name": "pomo原网页",
+            "type": 3,
+            "api": "csp_poywy",
+            "pic": "https://img1.tucang.cc/api/image/show/e5b654f70ce6a9e06d371d0a2f1c5cff",
+            "homePage": "https://sps.yy-gp.com/hdp4/i.html"
+        },
+        {
+            "key": "pm",
+            "name": "pomo盘搜影视",
+            "type": 3,
+            "api": "csp_po",
+            "pic": "https://img1.tucang.cc/api/image/show/e5b654f70ce6a9e06d371d0a2f1c5cff",
+            "homePage": "https://pomo.920410.xyz/"
+        },
+        {
+            "key": "e",
+            "name": "ECLIPSE影视",
+            "type": 3,
+            "api": "csp_ec",
+            "pic": "https://img1.tucang.cc/api/image/show/e5b654f70ce6a9e06d371d0a2f1c5cff",
+            "homePage": "https://vvee.ccwu.cc/"
+        },
+        {
+            "key": "nostr",
+            "name": "nostr影单",
+            "type": 3,
+            "api": "csp_影单",
+            "pic": "https://img1.tucang.cc/api/image/show/e5b654f70ce6a9e06d371d0a2f1c5cff",
+            "homePage": "https://noir-cmp.pages.dev/"
+        },
+        {
+            "key": "sotvla",
+            "name": "搜影视",
+            "type": 3,
+            "api": "csp_Builtin",
+            "homePage": "https://www.sotvla.cc/",
+            "pic": "https://www.sotvla.cc/favicon.ico",
+            "chromeMode": "edge",
+            "extensions":[
+                {
+                    "id": "sotvla-native-enhance",
+                    "name": "SOTVLA App 播放增强",
+                    "version": "1.2.2",
+                    "runAt": "document-start",
+                    "js":[
+                        "./sotvla/sotvla.js"
+                    ]
+                }
+            ]
+        },
+        {
+            "api": "csp_Builtin",
+            "chromeMode": "edge",
+            "extensions":[
+                {
+                    "id": "dongpian-native-enhance",
+                    "js":[
+                        "./dongpian/dongpian.js"
+                    ],
+                    "name": "懂片帝 App 播放增强",
+                    "runAt": "document-start",
+                    "version": "1.4.0"
+                }
+            ],
+            "homePage": "https://dongpian21.com/",
+            "key": "dongpian",
+            "name": "懂片帝",
+            "pic": "https://img1.tucang.cc/api/image/show/7818f2c4753ec659076b31d71c37ecfc",
+            "type": 3
+        },
+        {
+            "key": "ts",
+            "name": "听书",
+            "type": 3,
+            "api": "csp_听书",
+            "pic": "https://img1.tucang.cc/api/image/show/e4835a9748e33fd5e165786a40a8cf57",
+            "homePage": "https://ts-agk.pages.dev/"
+        },
+        {
+            "key": "QQYY",
+            "name": "音乐",
+            "type": 3,
+            "api": "csp_Qqyy",
+            "homePage": "https://q-16a.pages.dev/",
+            "pic": "https://img1.tucang.cc/api/image/show/e4835a9748e33fd5e165786a40a8cf57",
+            "proxy": "noproxy",
+            "chromeMode": "edge"
+        }
+    ]
+}
