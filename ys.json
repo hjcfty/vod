@@ -73,7 +73,7 @@
             "type": 3,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
-            "ext": "http://cfty.de5.net/html/无盘片单.html"
+            "ext": "./html/无盘片单.html"
         },
         {
             "key": "py_爱听",
