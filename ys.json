@@ -50,9 +50,16 @@
     ],
     "sites":[
         {
-            "key": "typdpy",
-            "name": "🧡天扬影视🧡",
+            "key": "p旺旺",
+            "name": "🧡天扬影视🧡[影视]",
             "type": 3,
+            "api": "./py/天扬旺旺.py"
+        },
+        {
+            "key": "typdpy",
+            "name": "天扬影视",
+            "type": 3,
+            "hide": 1,
             "api": "./py/tyys.py"
         },
         {
@@ -73,7 +80,7 @@
             "type": 3,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
-            "ext": "http://cfty.de5.net/html/无盘片单.html"
+            "ext": "https://sps.yy-gp.com/h1pdy/i.html"
         },
         {
             "key": "py_爱听",
@@ -87,7 +94,7 @@
             "type": 3,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
-            "ext": "http://cfty.de5.net/html/tyapp.html"
+            "ext": "https://sps.yy-gp.com/h27pv/i.html"
         },
         {
             "key": "tymusic",
@@ -95,7 +102,7 @@
             "type": 3,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
-            "ext": "http://cfty.de5.net/html/tymusic.html"
+            "ext": "https://sps.yy-gp.com/h27pv/i.html"
         },
         {
             "key": "天音",
@@ -111,7 +118,7 @@
             "type": 3,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
-            "ext": "http://cfty.de5.net/html/天扬游戏.html"
+            "ext": "https://sps.yy-gp.com/h2jxt/i.html"
         },
         {
             "key": "游戏2",
@@ -133,7 +140,7 @@
             "type": 3,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
-            "ext": "http://cfty.de5.net/html/天扬导航终极版.html"
+            "ext": "https://sps.yy-gp.com/h2q1s/i.html"
         },
         {
             "key": "webhome",
@@ -164,12 +171,6 @@
             "type": 3,
             "hide": 1,
             "api": "./py/直憋.js"
-        },
-        {
-            "key": "p旺旺",
-            "name": "旺旺影视[影视]",
-            "type": 3,
-            "api": "./py/天扬旺旺.py"
         },
         {
             "key": "py咕噜咕噜",
