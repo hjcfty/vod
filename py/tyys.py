@@ -1323,11 +1323,13 @@ class _Jinpai:
 class Spider(Spider):
 
 
+    # 瓜子线路已暂时关闭（2026-12-04 瓜子播放线路出问题，老楚令先关掉搜索与播放；
+    # _Guazi 类与 _gz_init_thread 仍留在文件里，等他发来修好的瓜子文件再添回）
+    # 茶杯狐线路已删除（2026-12-04 茶杯狐最慢 7 秒+，老楚令删掉，等有了好的播放线路再添；
+    # _Chabeihu 类仍留在文件里，等他发来好的线路再添回）
     SEARCH_SOURCES = [
-        ("gz", "瓜子", "_gz"),
         ("jpai", "金牌", "_jpai"),
         ("dbku", "独播库", "_dbku"),
-        ("cbh", "茶杯狐", "_cbh"),
         ("dy", "电影天堂", "_dy"),
     ]
 
@@ -1337,8 +1339,6 @@ class Spider(Spider):
     def init(self, extend=""):
         self._tx = _Tencent()
         self._dbku = _Dbku()
-        self._cbh = _Chabeihu()
-        self._gz = _Guazi()
         self._dy = _Dyttzy()
         self._jpai = _Jinpai()
         self._adapters_ready = False
@@ -1354,12 +1354,6 @@ class Spider(Spider):
         if self._adapters_ready:
             return
         self._adapters_ready = True
-
-        try:
-            t = _gz_init_thread(self._gz)
-            t.start()
-        except Exception:
-            pass
 
         try:
             t2 = _jpai_warmup_thread(self._jpai)
@@ -1406,13 +1400,13 @@ class Spider(Spider):
             except Exception:
                 return code, name, [], time.time() - t0
 
-        # 优化1: 不等慢源;快速源(除茶杯狐外)都回来了就立即返回,茶杯狐慢(7 秒+)不拖全场
+        # 优化1: 不等慢源;快速源都回来了就立即返回（茶杯狐已删，剩下三组都是快源）
         # 上限 6 秒兜底冷启动;热启动快速源 2 秒内回完即走
         results = []
         ex = concurrent.futures.ThreadPoolExecutor(max_workers=6)
         try:
             futs = {ex.submit(_run, s): s for s in self.SEARCH_SOURCES}
-            _fast_codes = {c for c, _n, _a in self.SEARCH_SOURCES if c != "cbh"}
+            _fast_codes = {c for c, _n, _a in self.SEARCH_SOURCES}
             _got_fast = set()
             try:
                 for fut in concurrent.futures.as_completed(futs, timeout=6):
@@ -1580,12 +1574,12 @@ class Spider(Spider):
         tasks.append(_origin)
         for s in self.SEARCH_SOURCES:
             tasks.append(lambda s=s: _other(s))
-        # 优化4: 不等慢源;快速源(除茶杯狐外)都回来了就立即拼线路,上限 8 秒兜底
+        # 优化4: 不等慢源;快速源都回来了就立即拼线路,上限 8 秒兜底（茶杯狐已删，剩下三组都是快源）
         raced = []
         ex = concurrent.futures.ThreadPoolExecutor(max_workers=6)
         try:
             futs = [ex.submit(t) for t in tasks]
-            _must = {c for c, _n, _a in self.SEARCH_SOURCES if c != "cbh"}
+            _must = {c for c, _n, _a in self.SEARCH_SOURCES}
             if origin_src and origin_src not in _must:
                 _must.add(origin_src)
             _got = set()
@@ -1620,8 +1614,8 @@ class Spider(Spider):
         for code, _vod, lines, _dt in raced:
             if lines:
                 by_code[code] = lines
-        src_label = {"gz": "天扬-瓜子", "jpai": "天扬-金牌", "dbku": "天扬-独播库",
-                     "cbh": "天扬-茶杯狐", "dy": "天扬-电影天堂"}
+        src_label = {"jpai": "天扬-金牌", "dbku": "天扬-独播库",
+                     "dy": "天扬-电影天堂"}
         play_from = []
         play_url = []
         for code, _n, _a in self.SEARCH_SOURCES:
@@ -1674,9 +1668,11 @@ class Spider(Spider):
             elif code == "jpai":
                 parse, url, header = self._jpai.play(rest)
             elif code == "gz":
-                parse, url, header = self._gz.play(rest)
+                # 瓜子线路已暂时关闭，旧缓存的瓜子线路直接返回空，不再调 _gz.play
+                return {"parse": 0, "url": "", "header": ""}
             elif code == "cbh":
-                parse, url, header = self._cbh.play(rest)
+                # 茶杯狐线路已删除，旧缓存的茶杯狐线路直接返回空，不再调 _cbh.play
+                return {"parse": 0, "url": "", "header": ""}
             elif code == "dy":
                 parse, url, header = self._dy.play(rest)
             else:
