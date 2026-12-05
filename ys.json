@@ -50,17 +50,17 @@
     ],
     "sites":[
         {
-            "key": "p旺旺",
-            "name": "🧡天扬影视🧡[影视]",
-            "type": 3,
-            "api": "./py/天扬旺旺.py"
-        },
-        {
             "key": "typdpy",
-            "name": "天扬影视",
+            "name": "🧡天扬影视🧡[影视]",
             "type": 3,
             "hide": 1,
             "api": "./py/tyys.py"
+        },
+        {
+            "key": "p旺旺",
+            "name": "🧡天扬影视2🧡[影视]",
+            "type": 3,
+            "api": "./py/天扬旺旺.py"
         },
         {
             "key": "ty音乐榜单",
