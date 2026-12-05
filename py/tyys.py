@@ -1323,11 +1323,11 @@ class _Jinpai:
 class Spider(Spider):
 
 
-    # 瓜子线路已暂时关闭（2026-12-04 瓜子播放线路出问题，老楚令先关掉搜索与播放；
-    # _Guazi 类与 _gz_init_thread 仍留在文件里，等他发来修好的瓜子文件再添回）
+    # 瓜子线路已加回并放首位（2026-12-05 瓜子视频 CDN 已恢复，老楚令加回并放首位）
     # 茶杯狐线路已删除（2026-12-04 茶杯狐最慢 7 秒+，老楚令删掉，等有了好的播放线路再添；
     # _Chabeihu 类仍留在文件里，等他发来好的线路再添回）
     SEARCH_SOURCES = [
+        ("gz", "瓜子", "_gz"),
         ("jpai", "金牌", "_jpai"),
         ("dbku", "独播库", "_dbku"),
         ("dy", "电影天堂", "_dy"),
@@ -1338,6 +1338,7 @@ class Spider(Spider):
 
     def init(self, extend=""):
         self._tx = _Tencent()
+        self._gz = _Guazi()
         self._dbku = _Dbku()
         self._dy = _Dyttzy()
         self._jpai = _Jinpai()
@@ -1354,6 +1355,12 @@ class Spider(Spider):
         if self._adapters_ready:
             return
         self._adapters_ready = True
+
+        try:
+            t = _gz_init_thread(self._gz)
+            t.start()
+        except Exception:
+            pass
 
         try:
             t2 = _jpai_warmup_thread(self._jpai)
@@ -1614,7 +1621,7 @@ class Spider(Spider):
         for code, _vod, lines, _dt in raced:
             if lines:
                 by_code[code] = lines
-        src_label = {"jpai": "天扬-金牌", "dbku": "天扬-独播库",
+        src_label = {"gz": "天扬-瓜子", "jpai": "天扬-金牌", "dbku": "天扬-独播库",
                      "dy": "天扬-电影天堂"}
         play_from = []
         play_url = []
@@ -1668,8 +1675,7 @@ class Spider(Spider):
             elif code == "jpai":
                 parse, url, header = self._jpai.play(rest)
             elif code == "gz":
-                # 瓜子线路已暂时关闭，旧缓存的瓜子线路直接返回空，不再调 _gz.play
-                return {"parse": 0, "url": "", "header": ""}
+                parse, url, header = self._gz.play(rest)
             elif code == "cbh":
                 # 茶杯狐线路已删除，旧缓存的茶杯狐线路直接返回空，不再调 _cbh.play
                 return {"parse": 0, "url": "", "header": ""}
