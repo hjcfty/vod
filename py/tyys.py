@@ -7,6 +7,7 @@ import json
 import random
 import re
 import ssl
+import threading
 import time
 import urllib.parse
 import urllib3
@@ -568,6 +569,7 @@ t5lYKfpe8k83ZA==
         self.device_key = "".join(random.choices("0123456789ABCDEF", k=40))
         self.registered = False
         self.token_ready = False
+        self._auth_lock = threading.Lock()
         self.header = {
             "User-Agent": "Lavf/57.83.100",
             "code": "GZ0369",
@@ -600,21 +602,34 @@ t5lYKfpe8k83ZA==
             pass
 
     def ensure_token(self):
-        if self.token_ready and self.token:
-            return
-        if not self.token:
-            if self.registered:
+        # 鉴权加锁：详情是多线程并行调的，后台预热线程与详情线程会同时走到这里；
+        # 不加锁两边会用同一个设备号同时注册，一个成功、另一个拿 403“用户已经存在”，
+        # 详情就空了（2026-12-05 千王1991/龙套千王点开没线路的根因）
+        with self._auth_lock:
+            if self.token_ready and self.token:
+                return
+            if not self.token:
+                if self.registered:
+                    self.sign_in()
+                else:
+                    try:
+                        self.sign_up()
+                    except Exception as e:
+                        # 设备号撞号（随机设备号只有 1 万个，重启多了会撞上）或并发注册，
+                        # 服务器回 403“用户已经存在，请以设备号登入”，改走登入
+                        if "已经存在" in str(e):
+                            self.registered = True
+                            self.sign_in()
+                        else:
+                            raise
+            try:
+                result = self.api_request("/App/Authentication/Authenticator/refresh", {}, 0)
+                self.apply_auth(result)
+            except Exception:
+                if not self.registered:
+                    raise
                 self.sign_in()
-            else:
-                self.sign_up()
-        try:
-            result = self.api_request("/App/Authentication/Authenticator/refresh", {}, 0)
-            self.apply_auth(result)
-        except Exception:
-            if not self.registered:
-                raise
-            self.sign_in()
-        self.token_ready = True
+            self.token_ready = True
 
     def sign_up(self):
         params = {"new_key": self.device_key, "old_key": self.device_old_key, "phone_type": 1, "code": ""}
@@ -1537,7 +1552,10 @@ class Spider(Spider):
         def _other(src):
             code, name, attr = src
             if code == origin_src:
-                return code, None, [], 0.0
+                # 跳过与 _origin 重复的源；返回空 code，不计入 _got，
+                # 否则 _got 会误以为原源已回、提前拼线路，真正的 _origin 还没跑完，
+                # 瓜子独占的片（龙套千王）就直接没线路（2026-12-05 千王1991 根因）
+                return "", None, [], 0.0
             ad = getattr(self, attr)
             t0 = time.time()
             try:
