@@ -1,5 +1,11 @@
 
 import base64
+import urllib.request
+import urllib.error
+import struct
+import hmac
+import gzip
+import calendar
 import concurrent.futures
 import copy
 import hashlib
@@ -523,292 +529,1025 @@ class _Dyttzy:
 
 
 
-try:
-    from Crypto.Cipher import AES as _GZ_AES
-    from Crypto.Util.Padding import pad as _gz_pad, unpad as _gz_unpad
-    from Crypto.PublicKey import RSA as _GZ_RSA
-    from Crypto.Cipher import PKCS1_v1_5 as _GZ_PKCS1
-    _GZ_CRYPTO_OK = True
-except Exception:
-    _GZ_CRYPTO_OK = False
+# ---------------------------------------------------------------- 常量
+_GZ_DOMAINS = [
+    'https://api.h27sq4f.com',
+    'https://api.wbhxjjv.com',
+    'https://sdapi.e2wu4ht.com',
+    'https://sdapi.7wstgq6.com',
+    'https://apinew.uozvr.com',
+]
+_GZ_SIGN_SALT = '*&zvdvdvddbfikkkumtmdwqppp?|4Y!s!2br'
+_GZ_HDR_CODE = 'GZ0055'
+_GZ_HDR_VERSION = '2608011'
+_GZ_HDR_PKG = 'com.xf4a1daee2.g3520dce0d.f8a8ed889d20260813'
+_GZ_HDR_VER = '3.0.5.2'
+_GZ_HDR_UA = 'okhttp/3.12.0'
+_GZ_RAND_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+
+_GZ_BUILD_RELEASE = '12'
+_GZ_BUILD_MODEL = 'RMX5010'
+_GZ_BUILD_ID = 'SP1A.210812.016'
+_GZ_MANUFACTURER = 'realme'
+_GZ_IMG_UA = '@User-Agent=Dalvik/2.1.0 (Linux; U; Android ' + _GZ_BUILD_RELEASE + '; ' + _GZ_BUILD_MODEL + ' Build/' + _GZ_BUILD_ID + ')'
+_GZ_PHONE_MODEL = (_GZ_MANUFACTURER + '-' + _GZ_BUILD_MODEL).lower()
+
+# 备用请求头（同一 App 的不同渠道包），主用配置被拒时轮换。
+# 顺序：实测 3.0.4.7 这套目前能直接登上，3.0.5.2 那套先 signIn 403 再
+# signUp 403（设备已注册），放后面当兜底；顺序只影响登录快慢，不影响结果。
+_GZ_HEADER_PROFILES = [
+    {'code': 'GZ0055', 'version': '2604028', 'packagename': 'com.j72416e313.k5597a3177.r29942581220260512', 'ver': '3.0.4.7'},
+    {'code': _GZ_HDR_CODE, 'version': _GZ_HDR_VERSION, 'packagename': _GZ_HDR_PKG, 'ver': _GZ_HDR_VER},
+]
+
+# 验会话用的固定片源参数（庆余年第二季第 1 集 1080P）。会话好坏按登录会话
+# 粘住，与片子无关，所以用这一部测就够了；解析失败时不换会话（当未知处理）。
+_GZ_SESSION_TEST_PARAM = 'vod_d_id=60397&vurl_id=551643&domain_type=8&resolution=1080&type=play'
+
+_GZ_LINE_NAME = '天扬影视'
+
+_GZ_QUALITY_KEYS = ['3840', '2160', '1440', '1080', '720', '576', '480', '360', '240']
+
+_GZ_RSA_PRIVATE_PEM = """-----BEGIN RSA PRIVATE KEY-----
+MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGAe6hKrWLi1zQmjTT1ozbE4QdFeJGNxubxld6GrFGximxfMsMB6BpJhpcTouAqywAFppiKetUBBbXwYsYU1wNr648XVmPmCMCy4rY8vdliFnbMUj086DU6Z+/oXBdWU3/b1G0DN3E9wULRSwcKZT3wj/cCI1vsCm3gj2R5SqkA9Y0CAwEAAQKBgAJH+4CxV0/zBVcLiBCHvSANm0l7HetybTh/j2p0Y1sTXro4ALwAaCTUeqdBjWiLSo9lNwDHFyq8zX90+gNxa7c5EqcWV9FmlVXr8VhfBzcZo1nXeNdXFT7tQ2yah/odtdcx+vRMSGJd1t/5k5bDd9wAvYdIDblMAg+wiKKZ5KcdAkEA1cCakEN4NexkF5tHPRrR6XOY/XHfkqXxEhMqmNbB9U34saTJnLWIHC8IXys6Qmzz30TtzCjuOqKRRy+FMM4TdwJBAJQZFPjsGC+RqcG5UvVMiMPhnwe/bXEehShK86yJK/g/UiKrO87h3aEu5gcJqBygTq3BBBoH2md3pr/W+hUMWBsCQQChfhTIrdDinKi6lRxrdBnn0Ohjg2cwuqK5zzU9p/N+S9x7Ck8wUI53DKm8jUJE8WAG7WLj/oCOWEh+ic6NIwTdAkEAj0X8nhx6AXsgCYRql1klbqtVmL8+95KZK7PnLWG/IfjQUy3pPGoSaZ7fdquG8bq8oyf5+dzjE/oTXcByS+6XRQJAP/5ciy1bL3NhUhsaOVy55MHXnPjdcTX0FaLi+ybXZIfIQ2P4rb19mVq1feMbCXhz+L1rG8oat5lYKfpe8k83ZA==
+-----END RSA PRIVATE KEY-----"""
+
+_GZ_RSA_PUBLIC_PEM = """-----BEGIN PUBLIC KEY-----
+MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDUM5+/y8sPsWkd1/RQS64X259E
+UwxFXFE5HlA65MqrxnPs0JqoSRojSDy5QhwvROlaD6TwRQHKMY2OAZ6SnQeUJsCh
+TEFIR9qUkwrs3/MVUMxjsv6JS6Oe/juclyJGTgVmDhB55EafXsD0SQYVj/QXXsxR
+6ewR5E2kL52yAAD4yQIDAQAB
+-----END PUBLIC KEY-----"""
+
+_GZ_HMAC_KEY = b'd6fc3a4a06adbde89223bvefedc24fecde188aaa9161'
+_GZ_ANDROID_ID = '1a2b3c4d5e6f7g8h'
+
+
+# ---------------------------------------------------------------- AES（纯标准库）
+_GZ_SBOX_HEX = (
+    '637c777bf26b6fc53001672bfed7ab76ca82c97dfa5947f0add4a2af9ca472c0'
+    'b7fd9326363ff7cc34a5e5f171d8311504c723c31896059a071280e2eb27b275'
+    '09832c1a1b6e5aa0523bd6b329e32f8453d100ed20fcb15b6acbbe394a4c58cf'
+    'd0efaafb434d338545f9027f503c9fa851a3408f929d38f5bcb6da2110fff3d2'
+    'cd0c13ec5f974417c4a77e3d645d197360814fdc222a908846eeb814de5e0bdb'
+    'e0323a0a4906245cc2d3ac629195e479e7c8376d8dd54ea96c56f4ea657aae08'
+    'ba78252e1ca6b4c6e8dd741f4bbd8b8a703eb5664803f60e613557b986c11d9e'
+    'e1f8981169d98e949b1e87e9ce5528df8ca1890dbfe6426841992d0fb054bb16'
+)
+_GZ_SBOX = bytes.fromhex(_GZ_SBOX_HEX)
+_GZ_INV_SBOX = bytearray(256)
+for _i, _v in enumerate(_GZ_SBOX):
+    _GZ_INV_SBOX[_v] = _i
+_GZ_INV_SBOX = bytes(_GZ_INV_SBOX)
+_GZ_RCON = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36, 0x6c, 0xd8, 0xab, 0x4d]
+
+def _GZ_xtime(a):
+    a <<= 1
+    if a & 0x100:
+        a = (a ^ 0x1b) & 0xff
+    return a
+
+def _GZ_mul(a, b):
+    r = 0
+    while b:
+        if b & 1:
+            r ^= a
+        a = _GZ_xtime(a)
+        b >>= 1
+    return r
+
+def _GZ_expand_key(key):
+    nk = len(key) // 4
+    nr = nk + 6
+    w = [[key[4 * i], key[4 * i + 1], key[4 * i + 2], key[4 * i + 3]] for i in range(nk)]
+    for i in range(nk, 4 * (nr + 1)):
+        t = list(w[i - 1])
+        if i % nk == 0:
+            t = t[1:] + t[:1]
+            t = [_GZ_SBOX[b] for b in t]
+            t[0] ^= _GZ_RCON[i // nk - 1]
+        elif nk > 6 and i % nk == 4:
+            t = [_GZ_SBOX[b] for b in t]
+        w.append([w[i - nk][j] ^ t[j] for j in range(4)])
+    return w, nr
+
+
+def _GZ_rotl32(x, n):
+    return ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF
+
+# T-table AES：纯 Python 查表实现，实测比逐字节 MixColumns 快约 20 倍。
+# 表在导入时由 _GZ_SBOX/_GZ_INV_SBOX 生成一次；加解密结果与旧实现逐字节一致
+#（FIPS-197 向量 + 60 组随机密钥交叉验证通过）。
+_GZ_TE = [[0] * 256 for _ in range(4)]
+_GZ_TD = [[0] * 256 for _ in range(4)]
+for _x in range(256):
+    _s = _GZ_SBOX[_x]
+    _te0 = _GZ_mul(_s, 2) | (_s << 8) | (_s << 16) | (_GZ_mul(_s, 3) << 24)
+    _GZ_TE[0][_x] = _te0 & 0xFFFFFFFF
+    _GZ_TE[1][_x] = _GZ_rotl32(_te0, 8)
+    _GZ_TE[2][_x] = _GZ_rotl32(_te0, 16)
+    _GZ_TE[3][_x] = _GZ_rotl32(_te0, 24)
+    _si = _GZ_INV_SBOX[_x]
+    _td0 = _GZ_mul(_si, 14) | (_GZ_mul(_si, 9) << 8) | (_GZ_mul(_si, 13) << 16) | (_GZ_mul(_si, 11) << 24)
+    _GZ_TD[0][_x] = _td0 & 0xFFFFFFFF
+    _GZ_TD[1][_x] = _GZ_rotl32(_td0, 8)
+    _GZ_TD[2][_x] = _GZ_rotl32(_td0, 16)
+    _GZ_TD[3][_x] = _GZ_rotl32(_td0, 24)
+
+def _GZ_rk_words(w):
+    """_GZ_expand_key 的字节轮密钥 -> 每轮 4 个 32 位字（小端：行 0 在低字节）。"""
+    return [[w[i + c][0] | (w[i + c][1] << 8) | (w[i + c][2] << 16) | (w[i + c][3] << 24)
+        for c in range(4)] for i in range(0, len(w), 4)]
+
+def _GZ_inv_mix_word(x):
+    b = [(x >> (8 * i)) & 0xFF for i in range(4)]
+    o = [0] * 4
+    o[0] = _GZ_mul(b[0], 14) ^ _GZ_mul(b[1], 11) ^ _GZ_mul(b[2], 13) ^ _GZ_mul(b[3], 9)
+    o[1] = _GZ_mul(b[0], 9) ^ _GZ_mul(b[1], 14) ^ _GZ_mul(b[2], 11) ^ _GZ_mul(b[3], 13)
+    o[2] = _GZ_mul(b[0], 13) ^ _GZ_mul(b[1], 9) ^ _GZ_mul(b[2], 14) ^ _GZ_mul(b[3], 11)
+    o[3] = _GZ_mul(b[0], 11) ^ _GZ_mul(b[1], 13) ^ _GZ_mul(b[2], 9) ^ _GZ_mul(b[3], 14)
+    return o[0] | (o[1] << 8) | (o[2] << 16) | (o[3] << 24)
+
+def _GZ_rk_words_inv(w, nr):
+    """等效逆密码轮密钥：中间轮密钥先过 InvMixColumns。"""
+    rk = _GZ_rk_words(w)
+    inv = [list(r) for r in rk]
+    for rnd in range(1, nr):
+        inv[rnd] = [_GZ_inv_mix_word(x) for x in rk[rnd]]
+    return inv
+
+def _GZ_encrypt_block(block, rk, nr):
+    s = [int.from_bytes(block[4 * c:4 * c + 4], 'little') ^ rk[0][c] for c in range(4)]
+    for rnd in range(1, nr):
+        r = rk[rnd]
+        s = [
+            _GZ_TE[0][s[0] & 0xFF] ^ _GZ_TE[1][(s[1] >> 8) & 0xFF] ^ _GZ_TE[2][(s[2] >> 16) & 0xFF] ^ _GZ_TE[3][(s[3] >> 24) & 0xFF]
+            ^ r[0],
+            _GZ_TE[0][s[1] & 0xFF] ^ _GZ_TE[1][(s[2] >> 8) & 0xFF] ^ _GZ_TE[2][(s[3] >> 16) & 0xFF] ^ _GZ_TE[3][(s[0] >> 24) & 0xFF]
+            ^ r[1],
+            _GZ_TE[0][s[2] & 0xFF] ^ _GZ_TE[1][(s[3] >> 8) & 0xFF] ^ _GZ_TE[2][(s[0] >> 16) & 0xFF] ^ _GZ_TE[3][(s[1] >> 24) & 0xFF]
+            ^ r[2],
+            _GZ_TE[0][s[3] & 0xFF] ^ _GZ_TE[1][(s[0] >> 8) & 0xFF] ^ _GZ_TE[2][(s[1] >> 16) & 0xFF] ^ _GZ_TE[3][(s[2] >> 24) & 0xFF]
+            ^ r[3],
+        ]
+    r = rk[nr]
+    st = [[_GZ_SBOX[(s[c] >> (8 * row)) & 0xFF] for c in range(4)] for row in range(4)]
+    for row in range(1, 4):
+        st[row] = st[row][row:] + st[row][:row]
+    return bytes(st[row][c] ^ ((r[c] >> (8 * row)) & 0xFF) for c in range(4) for row in range(4))
+
+def _GZ_decrypt_block(block, rk_inv, nr):
+    s = [int.from_bytes(block[4 * c:4 * c + 4], 'little') ^ rk_inv[nr][c] for c in range(4)]
+    for rnd in range(nr - 1, 0, -1):
+        r = rk_inv[rnd]
+        s = [
+            _GZ_TD[0][s[0] & 0xFF] ^ _GZ_TD[1][(s[3] >> 8) & 0xFF] ^ _GZ_TD[2][(s[2] >> 16) & 0xFF] ^ _GZ_TD[3][(s[1] >> 24) & 0xFF]
+            ^ r[0],
+            _GZ_TD[0][s[1] & 0xFF] ^ _GZ_TD[1][(s[0] >> 8) & 0xFF] ^ _GZ_TD[2][(s[3] >> 16) & 0xFF] ^ _GZ_TD[3][(s[2] >> 24) & 0xFF]
+            ^ r[1],
+            _GZ_TD[0][s[2] & 0xFF] ^ _GZ_TD[1][(s[1] >> 8) & 0xFF] ^ _GZ_TD[2][(s[0] >> 16) & 0xFF] ^ _GZ_TD[3][(s[3] >> 24) & 0xFF]
+            ^ r[2],
+            _GZ_TD[0][s[3] & 0xFF] ^ _GZ_TD[1][(s[2] >> 8) & 0xFF] ^ _GZ_TD[2][(s[1] >> 16) & 0xFF] ^ _GZ_TD[3][(s[0] >> 24) & 0xFF]
+            ^ r[3],
+        ]
+    r = rk_inv[0]
+    st = [[_GZ_INV_SBOX[(s[c] >> (8 * row)) & 0xFF] for c in range(4)] for row in range(4)]
+    for row in range(1, 4):
+        st[row] = st[row][-row:] + st[row][:-row]
+    return bytes(st[row][c] ^ ((r[c] >> (8 * row)) & 0xFF) for c in range(4) for row in range(4))
+
+def _GZ_pkcs7_pad(data):
+    n = 16 - len(data) % 16
+    return data + bytes([n]) * n
+
+def _GZ_pkcs7_unpad(data):
+    if not data:
+        return data
+    n = data[-1]
+    if n < 1 or n > 16 or len(data) < n:
+        return data
+    return data[:-n]
+
+def _GZ_aes_encrypt(raw, key, iv):
+    w, nr = _GZ_expand_key(key)
+    rk = _GZ_rk_words(w)
+    data = _GZ_pkcs7_pad(raw)
+    out = b''
+    prev = iv
+    for i in range(0, len(data), 16):
+        blk = bytes(x ^ y for x, y in zip(data[i:i + 16], prev))
+        prev = _GZ_encrypt_block(blk, rk, nr)
+        out += prev
+    return out
+
+def _GZ_aes_decrypt(raw, key, iv):
+    w, nr = _GZ_expand_key(key)
+    rk_inv = _GZ_rk_words_inv(w, nr)
+    out = b''
+    prev = iv
+    for i in range(0, len(raw) - len(raw) % 16, 16):
+        blk = raw[i:i + 16]
+        dec = _GZ_decrypt_block(blk, rk_inv, nr)
+        out += bytes(x ^ y for x, y in zip(dec, prev))
+        prev = blk
+    return _GZ_pkcs7_unpad(out)
+
+# ---------------------------------------------------------------- RSA（纯标准库）
+def _GZ_der_read(b, i):
+    tag = b[i]
+    i += 1
+    ln = b[i]
+    i += 1
+    if ln & 0x80:
+        n = ln & 0x7f
+        ln = int.from_bytes(b[i:i + n], 'big')
+        i += n
+    return tag, b[i:i + ln], i + ln
+
+def _GZ_pem_body(pem):
+    out = []
+    for line in pem.strip().splitlines():
+        line = line.strip()
+        if line.startswith('-----'):
+            continue
+        out.append(line)
+    return base64.b64decode(''.join(out))
+
+def _GZ_parse_private(pem):
+    der = _GZ_pem_body(pem)
+    _, seq, _ = _GZ_der_read(der, 0)
+    i = 0
+    _, _ver, i = _GZ_der_read(seq, i)
+    tag2, _v2, i2 = _GZ_der_read(seq, i)
+    if tag2 == 0x02:
+        pkcs1 = seq
+    else:
+        _, octets, i = _GZ_der_read(seq, i2)
+        _, pkcs1, _ = _GZ_der_read(octets, 0)
+    j = 0
+    _, _v, j = _GZ_der_read(pkcs1, j)
+    _, n, j = _GZ_der_read(pkcs1, j)
+    _, e, j = _GZ_der_read(pkcs1, j)
+    _, d, j = _GZ_der_read(pkcs1, j)
+    return int.from_bytes(n, 'big'), int.from_bytes(e, 'big'), int.from_bytes(d, 'big')
+
+def _GZ_parse_public(pem):
+    der = _GZ_pem_body(pem)
+    _, spki, _ = _GZ_der_read(der, 0)
+    i = 0
+    _, _alg, i = _GZ_der_read(spki, i)
+    _, bits, i = _GZ_der_read(spki, i)
+    if bits and bits[0] == 0:
+        bits = bits[1:]
+    _, rs, _ = _GZ_der_read(bits, 0)
+    j = 0
+    _, n, j = _GZ_der_read(rs, j)
+    _, e, j = _GZ_der_read(rs, j)
+    return int.from_bytes(n, 'big'), int.from_bytes(e, 'big')
+
+_GZ_RSA_PRIV = None
+_GZ_RSA_PUB = None
+
+def _GZ_rsa_private():
+    global _GZ_RSA_PRIV
+    if _GZ_RSA_PRIV is None:
+        _GZ_RSA_PRIV = _GZ_parse_private(_GZ_RSA_PRIVATE_PEM)
+    return _GZ_RSA_PRIV
+
+def _GZ_rsa_public():
+    global _GZ_RSA_PUB
+    if _GZ_RSA_PUB is None:
+        _GZ_RSA_PUB = _GZ_parse_public(_GZ_RSA_PUBLIC_PEM)
+    return _GZ_RSA_PUB
+
+def _GZ_rsa_encrypt_b64(msg):
+    n, e = _GZ_rsa_public()
+    k = (n.bit_length() + 7) // 8
+    ps = bytearray()
+    while len(ps) < k - 3 - len(msg):
+        b = random.randint(1, 255)
+        ps.append(b)
+    eb = b'\x00\x02' + bytes(ps) + b'\x00' + msg
+    return base64.b64encode(pow(int.from_bytes(eb, 'big'), e, n).to_bytes(k, 'big')).decode()
+
+def _GZ_rsa_decrypt_b64(s):
+    n, _e, d = _GZ_rsa_private()
+    k = (n.bit_length() + 7) // 8
+    c = base64.b64decode(s)
+    em = pow(int.from_bytes(c, 'big'), d, n).to_bytes(k, 'big')
+    if em[0] != 0 or em[1] != 2:
+        raise ValueError('RSA 解密填充异常')
+    idx = em.find(b'\x00', 2)
+    return em[idx + 1:]
+
+# ---------------------------------------------------------------- 工具
+def _GZ_java_hash(s):
+    h = 0
+    for ch in s:
+        h = (31 * h + ord(ch)) & 0xFFFFFFFF
+    if h >= 0x80000000:
+        h -= 0x100000000
+    return h
+
+def _GZ_int4(v):
+    v = v & 0xFFFFFFFF
+    if v >= 0x80000000:
+        v -= 0x100000000
+    return struct.pack('>i', v)
+
+def _GZ_rand16():
+    return ''.join(random.choice(_GZ_RAND_CHARS) for _ in range(16))
+
+def _GZ_md5_upper(s):
+    return hashlib.md5(s.encode('utf-8')).hexdigest().upper()
+
+def _GZ_hex_upper(b):
+    return ''.join('%02X' % x for x in b)
+
+def _GZ_qnum(k):
+    """清晰度键 -> 像素高度（2160/1080/720...），无法识别返回 0。"""
+    s = str(k).strip().lower()
+    m = re.search(r'(\d{5})', s)
+    if m:
+        return int(m.group(1)) // 2 if len(m.group(1)) == 5 else int(m.group(1))
+    m = re.search(r'(\d{3,4})', s)
+    if m:
+        return int(m.group(1))
+    if s in ('4k', 'uhd', '2160p', '原画'):
+        return 2160
+    if s in ('8k',):
+        return 4320
+    return 0
+
+def _GZ_qlabel(n):
+    if n >= 2160:
+        return '4K'
+    if n >= 1440:
+        return '2K'
+    if n >= 1080:
+        return '1080P'
+    if n >= 720:
+        return '720P'
+    if n >= 480:
+        return '480P'
+    if n > 0:
+        return '%dP' % n
+    return ''
+
+def _GZ_sanitize(name):
+    s = str(name or '').replace('$', ' ').replace('#', ' ').replace('|', ' ')
+    return s.strip()
+
 
 
 class _Guazi:
+    # 瓜子播放已替换为新版（2026-12-07）：新域名、新密钥、新签名头、纯 Python AES/RSA，
+    # 登录改走设备 signIn/signUp（HMAC-SHA1 构造 old_key），播放走 _resolve_verified
+    #（直链时间戳验会话 + 探通 + 坏会话换会话重登）。旧版（Crypto 直连、固定 AES 密钥、
+    # GZ0369/3.0.3.2 头、只取 cid=2）已删，不修直接替换。
     def __init__(self):
-        self.hosts = [
-            "https://apinew.uozvr.com",
-            "https://api.w32z7vtd.com",
-            "https://api.6a7nnf7.com",
-            "https://api.umygrx3.com",
-            "https://api.rmedphk.com",
-        ]
-        self.host = self.hosts[0]
-        self.aes_key = "OITxa5OqAYjhswxx"
-        self.aes_iv = "rCMNwZASNBKZ8mXV"
-        self.device_old_key = "aLFBMWpxBrIDAD1Si/KVvm41"
-        self.rsa_public_key = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDUM5+/y8sPsWkd1/RQS64X259EUwxFXFE5HlA65MqrxnPs0JqoSRojSDy5QhwvROlaD6TwRQHKMY2OAZ6SnQeUJsChTEFIR9qUkwrs3/MVUMxjsv6JS6Oe/juclyJGTgVmDhB55EafXsD0SQYVj/QXXsxR6ewR5E2kL52yAAD4yQIDAQAB"
-        self.rsa_private_key = """-----BEGIN RSA PRIVATE KEY-----
-MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGAe6hKrWLi1zQmjTT1
-ozbE4QdFeJGNxubxld6GrFGximxfMsMB6BpJhpcTouAqywAFppiKetUBBbXwYsYU
-1wNr648XVmPmCMCy4rY8vdliFnbMUj086DU6Z+/oXBdWU3/b1G0DN3E9wULRSwcK
-ZT3wj/cCI1vsCm3gj2R5SqkA9Y0CAwEAAQKBgAJH+4CxV0/zBVcLiBCHvSANm0l7
-HetybTh/j2p0Y1sTXro4ALwAaCTUeqdBjWiLSo9lNwDHFyq8zX90+gNxa7c5EqcW
-V9FmlVXr8VhfBzcZo1nXeNdXFT7tQ2yah/odtdcx+vRMSGJd1t/5k5bDd9wAvYdI
-DblMAg+wiKKZ5KcdAkEA1cCakEN4NexkF5tHPRrR6XOY/XHfkqXxEhMqmNbB9U34
-saTJnLWIHC8IXys6Qmzz30TtzCjuOqKRRy+FMM4TdwJBAJQZFPjsGC+RqcG5UvVM
-iMPhnwe/bXEehShK86yJK/g/UiKrO87h3aEu5gcJqBygTq3BBBoH2md3pr/W+hUM
-WBsCQQChfhTIrdDinKi6lRxrdBnn0Ohjg2cwuqK5zzU9p/N+S9x7Ck8wUI53DKm8
-jUJE8WAG7WLj/oCOWEh+ic6NIwTdAkEAj0X8nhx6AXsgCYRql1klbqtVmL8+95KZ
-K7PnLWG/IfjQUy3pPGoSaZ7fdquG8bq8oyf5+dzjE/oTXcByS+6XRQJAP/5ciy1b
-L3NhUhsaOVy55MHXnPjdcTX0FaLi+ybXZIfIQ2P4rb19mVq1feMbCXhz+L1rG8oa
-t5lYKfpe8k83ZA==
------END RSA PRIVATE KEY-----"""
+        self.host = _GZ_DOMAINS[0]
+        self.domains = list(_GZ_DOMAINS)
         self.token = ""
         self.token_id = ""
-        self.device_id = str(864150060000000 + random.randint(0, 9999))
-        self.device_key = "".join(random.choices("0123456789ABCDEF", k=40))
-        self.registered = False
-        self.token_ready = False
-        self._auth_lock = threading.Lock()
-        self.header = {
-            "User-Agent": "Lavf/57.83.100",
-            "code": "GZ0369",
-            "deviceId": self.device_id,
-            "lang": "zh_cn",
-            "Cache-Control": "no-cache",
-            "Content-Type": "application/x-www-form-urlencoded",
-            "Version": "2604028",
-            "PackageName": "com.ae06aebdbb.y286327f5a.ofe849883320260517",
-            "Ver": "3.0.3.2",
-            "api-ver": "3.0.3.2",
-        }
-        self.session = requests.Session()
-        self.cache = {}
-        self.cache_timeout = 300
-
+        self.play_ref = ""
+        self._play_ref_tried = False
+        self.inited = False
+        self._relogin = False
+        self._profile_idx = 0
+        self.debug = []
+        self._vid_lines = {}
+        self._url_cache = {}
+        self._probe_cache = {}
+        self._sess_swaps = 0
+        self._init_lock = threading.RLock()
 
     def init_host(self):
-        for h in self.hosts:
-            try:
-                r = self.session.get(h, headers={"User-Agent": UA_PC}, timeout=5)
-                if r and r.status_code == 200:
-                    self.host = h
-                    break
-            except Exception:
-                continue
+        # 兼容 _gz_init_thread 预热：新版初始化 = 登录 + 会话校验
         try:
-            self.ensure_token()
+            self._ensure_init()
         except Exception:
             pass
 
-    def ensure_token(self):
-        # 鉴权加锁：详情是多线程并行调的，后台预热线程与详情线程会同时走到这里；
-        # 不加锁两边会用同一个设备号同时注册，一个成功、另一个拿 403“用户已经存在”，
-        # 详情就空了（2026-12-05 千王1991/龙套千王点开没线路的根因）
-        with self._auth_lock:
-            if self.token_ready and self.token:
+    def _ensure_init(self):
+        # 懒初始化 + 双重检查锁：详情/搜索是多线程并行调的，避免重复登录
+        #（RLock：_init_impl 里 _ensure_good_session 会经 _query 再进这里，
+        # 同线程重入没问题；inited 已置 True 后直接返回，不死锁）
+        if self.inited:
+            return
+        with self._init_lock:
+            if self.inited:
                 return
-            if not self.token:
-                if self.registered:
-                    self.sign_in()
-                else:
-                    try:
-                        self.sign_up()
-                    except Exception as e:
-                        # 设备号撞号（随机设备号只有 1 万个，重启多了会撞上）或并发注册，
-                        # 服务器回 403“用户已经存在，请以设备号登入”，改走登入
-                        if "已经存在" in str(e):
-                            self.registered = True
-                            self.sign_in()
-                        else:
-                            raise
+            self._init_impl("")
+
+    def _init_impl(self, extend):
+        self.host = self.domains[0]
+        if self.inited:
+            return
+        try:
+            if self.token:
+                r = self._req('/App/Authentication/Authenticator/refresh', {})
+                if int(r.get('code', 0) or 0) == 200:
+                    d = self._decrypt(r)
+                    if d.get('token'):
+                        self.token = d.get('token')
+            else:
+                self._sign()
+            self.inited = True
+            self._ensure_good_session()
+        except Exception as e:
+            self.debug.append('init:' + str(e))
+
+    def _ts_hours_ahead(self, url):
+        """直链里的时间戳比 UTC 现在超前多少小时。
+        实测：好地址约超前 12 小时（UTC+12 后端签的，CDN 认），坏地址约
+        超前 8 小时（UTC+8 后端签的，CDN 403）。解析不出返回 None。"""
+        try:
+            seg = str(url).split('/')[4]
+            epoch = calendar.timegm(time.strptime(seg, '%Y%m%d%H%M%S'))
+            return (epoch - time.time()) / 3600.0
+        except Exception:
+            return None
+
+    def _ensure_good_session(self):
+        """登录后验一次会话：解析固定片源的地址，看时间戳。
+        坏会话（时间戳只超前约 8 小时）解析出的地址全是 403，播放必定
+        没数据；换会话重登再测，最多换 2 次。解析失败或时间戳看不懂时
+        不换（当未知处理，播放时再由 _resolve_verified 兜底）。"""
+        if not self.token:
+            return
+        try:
+            for _ in range(3):
+                try:
+                    url = self._resolve(_GZ_SESSION_TEST_PARAM)
+                except Exception:
+                    return
+                if not url:
+                    return
+                ahead = self._ts_hours_ahead(url)
+                if ahead is None or ahead > 10:
+                    return
+                self._force_relogin()
+        except Exception as e:
+            self.debug.append('sess:' + str(e))
+
+    def _ensure_play_ref(self):
+        """playRef 只在播放时用（当 Referer），第一次播放时才取，
+        首页加载不为它多发一次请求。失败也不影响播放（用 host 兜底）。"""
+        if self.play_ref or getattr(self, '_play_ref_tried', False):
+            return
+        self._play_ref_tried = True
+        try:
+            r = self._query('/App/UserInfo/getUserInfo', {})
+            if isinstance(r, dict) and r.get('playRef'):
+                self.play_ref = r.get('playRef')
+        except Exception as e:
+            self.debug.append('pr:' + str(e))
+
+    def _sign(self):
+        """登录；主用渠道包被拒时轮换备用请求头配置。"""
+        last = None
+        for idx in range(len(_GZ_HEADER_PROFILES)):
+            self._profile_idx = idx
             try:
-                result = self.api_request("/App/Authentication/Authenticator/refresh", {}, 0)
-                self.apply_auth(result)
-            except Exception:
-                if not self.registered:
-                    raise
-                self.sign_in()
-            self.token_ready = True
+                self._sign_once()
+                return
+            except Exception as e:
+                last = e
+                self.debug.append('sign%d:%s' % (idx, e))
+        raise last if last else ValueError('登录失败')
 
-    def sign_up(self):
-        params = {"new_key": self.device_key, "old_key": self.device_old_key, "phone_type": 1, "code": ""}
-        result = self.api_request("/App/Authentication/Device/signUp", params, 0)
-        self.apply_auth(result)
-        self.registered = True
+    def _sign_once(self):
+        new_key = hashlib.sha1(str(uuid.uuid4()).encode('utf-8')).hexdigest().upper()
+        buf = b''
+        buf += _GZ_int4(int(time.time()))
+        buf += _GZ_int4(random.randint(-2147483648, 2147483647))
+        buf += bytes([3])
+        buf += bytes([0])
+        buf += _GZ_int4(_GZ_java_hash(_GZ_ANDROID_ID))
+        mac = hmac.new(_GZ_HMAC_KEY, buf, hashlib.sha1).digest()
+        buf += _GZ_int4(_GZ_java_hash(base64.b64encode(mac).decode()))
+        old_key = base64.b64encode(buf).decode()
+        params = {'new_key': new_key, 'old_key': old_key}
+        r = self._req('/App/Authentication/Device/signIn', params)
+        code = int(r.get('code', 0) or 0)
+        if code == 403:
+            params['recommend_id'] = ''
+            r = self._req('/App/Authentication/Device/signUp', params)
+            code = int(r.get('code', 0) or 0)
+        if code == 200:
+            d = self._decrypt(r)
+            self.token = d.get('token', '') or ''
+            self.token_id = d.get('app_user_id', '') or ''
+        else:
+            raise ValueError('登录失败 code=%s msg=%s' % (code, r.get('msg', '')))
 
-    def sign_in(self):
-        params = {"new_key": self.device_key, "old_key": self.device_old_key}
-        result = self.api_request("/App/Authentication/Device/signIn", params, 0)
-        self.apply_auth(result)
+    # ------------------------------------------------------------ 网络与加解密
 
-    def apply_auth(self, result):
-        new_token = result.get("token", "")
-        if not new_token:
-            raise Exception("Token获取失败")
-        self.token = new_token
-        new_token_id = result.get("app_user_id", "")
-        if new_token_id:
-            self.token_id = new_token_id
-
-
-    def _aes_enc(self, data, key, iv):
-        cipher = _GZ_AES.new(key, _GZ_AES.MODE_CBC, iv)
-        return cipher.encrypt(_gz_pad(data, _GZ_AES.block_size))
-
-    def _aes_dec(self, data, key, iv):
-        cipher = _GZ_AES.new(key, _GZ_AES.MODE_CBC, iv)
-        return _gz_unpad(cipher.decrypt(data), _GZ_AES.block_size)
-
-    def _rsa_enc(self, data, public_key):
-        key_bytes = base64.b64decode(public_key)
-        pub = _GZ_RSA.import_key(key_bytes)
-        cipher = _GZ_PKCS1.new(pub)
-        return base64.b64encode(cipher.encrypt(data.encode("utf-8"))).decode("utf-8")
-
-    def _rsa_dec(self, encrypted_data, private_key):
-        enc = base64.b64decode(encrypted_data)
-        rsa_key = _GZ_RSA.import_key(private_key)
-        cipher = _GZ_PKCS1.new(rsa_key)
-        dec = cipher.decrypt(enc, None)
-        return dec.decode("utf-8") if dec else ""
-
-    def api_request(self, path, params, retry=0):
-        if not _GZ_CRYPTO_OK:
-            raise Exception("缺少 Crypto 模块")
-        auth_path = path.startswith("/App/Authentication/")
-        if not auth_path:
-            self.ensure_token()
-        req_params = dict(params)
-        if "token" in req_params:
-            req_params["token"] = self.token
-        if "token_id" in req_params:
-            req_params["token_id"] = self.token_id
-        json_params = json.dumps(req_params, ensure_ascii=False)
-        encrypted = self._aes_enc(json_params.encode("utf-8"), self.aes_key.encode("utf-8"), self.aes_iv.encode("utf-8"))
-        request_key = encrypted.hex().upper()
-        timestamp = str(int(time.time()))
-        keys = self._rsa_enc(json.dumps({"iv": self.aes_iv, "key": self.aes_key}), self.rsa_public_key)
-        sign_str = "token_id=,token=%s,phone_type=1,request_key=%s,app_id=1,time=%s,keys=%s*&zvdvdvddbfikkkumtmdwqppp?|4Y!s!2br" % (self.token, request_key, timestamp, keys)
-        signature = hashlib.md5(sign_str.encode("utf-8")).hexdigest().upper()
-        body = {
-            "token": self.token, "token_id": "", "phone_type": "1", "time": timestamp,
-            "phone_model": "xiaomi-25031", "keys": keys, "request_key": request_key,
-            "signature": signature, "app_id": "1", "ad_version": "1",
+    def _headers(self):
+        prof = _GZ_HEADER_PROFILES[self._profile_idx % len(_GZ_HEADER_PROFILES)]
+        return {
+            'lang': 'zh_cn',
+            'User-Agent': _GZ_HDR_UA,
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'code': prof['code'],
+            'version': prof['version'],
+            'packagename': prof['packagename'],
+            'ver': prof['ver'],
+            'api-ver': prof['ver'],
+            'referer': self.host,
         }
-        r = self.session.post(self.host + path, headers=self.header, data=body, timeout=10)
-        if r.status_code != 200:
-            raise Exception("请求失败: %s" % r.status_code)
-        resp = r.json()
-        if resp.get("code") != 200:
-            if retry < 1 and not auth_path:
-                self.token_ready = False
-                self.ensure_token()
-                return self.api_request(path, params, retry + 1)
-            raise Exception("API错误: %s" % resp)
-        data = resp.get("data", {})
-        enc_data = data.get("response_key", "")
-        key_data = data.get("keys", "")
-        key_info = json.loads(self._rsa_dec(key_data, self.rsa_private_key))
-        dec = self._aes_dec(bytes.fromhex(enc_data), key_info["key"].encode("utf-8"), key_info["iv"].encode("utf-8"))
-        return json.loads(dec.decode("utf-8"))
 
+    def _req(self, path, params):
+        key = _GZ_rand16()
+        iv = _GZ_rand16()
+        body = json.dumps(params, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        request_key = _GZ_hex_upper(_GZ_aes_encrypt(body, key.encode(), iv.encode()))
+        keys = _GZ_rsa_encrypt_b64(json.dumps({'key': key, 'iv': iv}, separators=(',', ':')).encode('utf-8'))
+        form = [
+            ('token_id', self.token_id),
+            ('token', self.token),
+            ('phone_type', '1'),
+            ('request_key', request_key),
+            ('app_id', '1'),
+            ('time', str(int(time.time()))),
+            ('keys', keys),
+        ]
+        sign_src = ','.join([k + '=' + v for k, v in form]) + _GZ_SIGN_SALT
+        form.append(('signature', _GZ_md5_upper(sign_src)))
+        form.append(('phone_model', _GZ_PHONE_MODEL))
+        form.append(('ad_version', '1'))
+        data = urllib.parse.urlencode(form).encode('utf-8')
+        last = None
+        # 快照域名列表再轮询：并发请求时别的线程可能调整顺序，快照保证本次不被打乱。
+        for host in list(self.domains):
+            url = host.rstrip('/') + path
+            hdrs = self._headers()
+            hdrs['referer'] = host
+            try:
+                req = urllib.request.Request(url, data=data, headers=hdrs, method='POST')
+                try:
+                    with urllib.request.urlopen(req, timeout=15) as resp:
+                        raw = resp.read()
+                        enc = resp.headers.get('Content-Encoding') or ''
+                except urllib.error.HTTPError as he:
+                    raw = he.read()
+                    enc = he.headers.get('Content-Encoding') or ''
+                if enc == 'gzip' or raw[:2] == b'\x1f\x8b':
+                    try:
+                        raw = gzip.decompress(raw)
+                    except Exception:
+                        pass
+                txt = raw.decode('utf-8', 'ignore')
+                self.host = host
+                # 粘性域名：通的域名提到最前面，下次请求不再从头试起
+                #（第 5 个域名 apinew 实测已超时 15 秒，排在最后只当兜底）。
+                try:
+                    if self.domains and self.domains[0] != host:
+                        self.domains.remove(host)
+                        self.domains.insert(0, host)
+                except ValueError:
+                    pass
+                return json.loads(txt)
+            except Exception as e:
+                last = e
+                continue
+        raise ValueError('请求失败: %s (%s)' % (path, last))
 
-    def _quality_value(self, quality):
-        if not quality:
-            return 0
-        q = quality.upper()
-        if "4K" in q or "2160" in q:
-            return 2160
-        if "1080" in q:
-            return 1080
-        if "720" in q:
-            return 720
-        if "480" in q:
-            return 480
-        if "360" in q:
-            return 360
-        nums = re.findall(r"\d+", q)
-        return int(nums[0]) if nums else 0
+    def _decrypt(self, obj):
+        data = obj.get('data') or {}
+        rk = data.get('response_key') or ''
+        keys = data.get('keys') or ''
+        info = json.loads(_GZ_rsa_decrypt_b64(keys).decode('utf-8'))
+        key = str(info.get('key', '')).encode('utf-8')
+        iv = str(info.get('iv', '')).encode('utf-8')
+        plain = _GZ_aes_decrypt(bytes.fromhex(rk), key, iv)
+        return json.loads(plain.decode('utf-8', 'ignore'))
+
+    def _query(self, path, params):
+        self._ensure_init()
+        r = self._req(path, params)
+        code = int(r.get('code', 0) or 0)
+        if code in (401, 403) and not self._relogin:
+            self._relogin = True
+            try:
+                self.token = ''
+                self.token_id = ''
+                self._sign()
+                r = self._req(path, params)
+                code = int(r.get('code', 0) or 0)
+            except Exception:
+                pass
+        if code != 200:
+            raise ValueError('接口返回 code=%s msg=%s' % (code, r.get('msg', '')))
+        return self._decrypt(r)
+
+    # ------------------------------------------------------------ 列表解析
+    @staticmethod
+
+    @staticmethod
+    def _pick(d, keys):
+        for k in keys:
+            v = d.get(k)
+            if isinstance(v, (str, int, float)) and str(v).strip():
+                return str(v).strip()
+        return ''
+
+    def _img(self, pic):
+        p = str(pic or '').strip().replace('\\/', '/').replace('\\', '')
+        if not p:
+            return ''
+        if p.startswith('//'):
+            p = 'https:' + p
+        elif p.startswith('/'):
+            p = self.host.rstrip('/') + p
+        elif not p.lower().startswith('http'):
+            p = self.host.rstrip('/') + '/' + p.lstrip('/')
+        if 'User-Agent=' in p:
+            return p
+        return p + _GZ_IMG_UA
+
+    @staticmethod
+
+    @staticmethod
+    def _iter_items(obj):
+        """递归定位条目数组：元素同时含 id 与名称字段的字典列表。"""
+        found = []
+
+        def walk(o):
+            if isinstance(o, dict):
+                for v in o.values():
+                    walk(v)
+            elif isinstance(o, list):
+                if o and all(isinstance(x, dict) for x in o[:3]):
+                    first = o[0]
+                    has_id = any(first.get(k) for k in ('vod_id', 'c_id', 'id', 'vid'))
+                    has_name = any(first.get(k) for k in ('vod_name', 'c_name', 'name', 'title'))
+                    if has_id and has_name:
+                        found.append(o)
+                        return
+                for v in o:
+                    walk(v)
+
+        walk(obj)
+        return found
+
+    def _vod_list(self, obj):
+        out = []
+        seen = set()
+        for arr in self._iter_items(obj):
+            for it in arr:
+                if not isinstance(it, dict):
+                    continue
+                vid = self._pick(it, ('vod_id', 'c_id', 'id', 'vid'))
+                name = self._pick(it, ('vod_name', 'c_name', 'name', 'title', 'vod_title'))
+                if not vid and not name:
+                    continue
+                key = vid or name
+                if key in seen:
+                    continue
+                seen.add(key)
+                pic = self._pick(it, ('vod_pic', 'c_pic', 'pic', 'vod_pic_thumb', 'img', 'cover', 'vod_pic_slide'))
+                remark = self._pick(it, ('new_continue', 'vod_remarks', 'note', 'state', 'remark', 'serial'))
+                if not remark:
+                    sc = self._pick(it, ('vod_scroe', 'vod_score', 'score', 'douban_score', 'vod_douban_score'))
+                    if sc:
+                        remark = '评分:' + sc
+                out.append({'vod_id': vid, 'vod_name': name, 'vod_pic': self._img(pic), 'vod_remarks': remark})
+        return out
+
+    # ------------------------------------------------------------ 导航/筛选
+
+    def _lines(self, vid):
+        """按 App 的线路结构返回 [{name, cid, eps:[{name, cands:[(q,param)]}]}]。"""
+        if vid in self._vid_lines:
+            return self._vid_lines[vid]
+        groups = []
+
+        # vurlDetail（一次给全线路）实测已回空列表，跳过不发，省一次请求。
+        # 先只试最常开的 cid=2，成了就不用再取其余 7 条，详情能快几秒；
+        # 不成再把其余 7 条并行取完当兜底。
+        try:
+            obj = self._query('/App/Resource/Vurl/show', {'vurl_cloud_id': '2', 'vod_d_id': vid})
+            groups = self._parse_groups(obj)
+            for it in groups:
+                it['cid'] = 2
+                if not it.get('name'):
+                    it['name'] = '线路2'
+        except Exception as e:
+            self.debug.append('vs2:%s' % e)
+        if not groups:
+            def _one(cid):
+                try:
+                    obj = self._query('/App/Resource/Vurl/show', {'vurl_cloud_id': str(cid), 'vod_d_id': vid})
+                    return cid, self._parse_groups(obj), None
+                except Exception as e:
+                    return cid, None, e
+
+            results = {}
+            with concurrent.futures.ThreadPoolExecutor(max_workers=7) as pool:
+                for cid, g, e in pool.map(_one, [1, 3, 4, 5, 6, 7, 8]):
+                    results[cid] = (g, e)
+            for cid in [1, 3, 4, 5, 6, 7, 8]:
+                g, e = results.get(cid, (None, None))
+                if e is not None:
+                    self.debug.append('vs%d:%s' % (cid, e))
+                    continue
+                if not g:
+                    continue
+                for it in g:
+                    it['cid'] = cid
+                    if not it.get('name'):
+                        it['name'] = '线路%d' % cid
+                groups.extend(g)
+
+        # 去重（同一批剧集参数视为同一线路）
+        seen = set()
+        out = []
+        for g in groups:
+            eps = g.get('eps') or []
+            if not eps:
+                continue
+            sig = hashlib.md5(
+                ('|'.join('#'.join('%s:%s' % (q, p) for q, p in e['cands']) for e in eps)).encode('utf-8')
+            ).hexdigest()
+            if sig in seen:
+                continue
+            seen.add(sig)
+            name = _GZ_sanitize(g.get('name') or ('线路%d' % (len(out) + 1)))
+            out.append({'name': name, 'cid': g.get('cid'), 'eps': eps})
+        for i, g in enumerate(out):
+            g['name'] = _GZ_LINE_NAME if i == 0 else '%s%d' % (_GZ_LINE_NAME, i + 1)
+        # 只缓存非空结果：空结果多半是偶发失败，缓存了会粘住整个会话，
+        # 之后再点同一部片都直接返回空，壳子里就是“没有播放数据”。
+        if out:
+            self._vid_lines[vid] = out
+        return out
+
+    def _parse_groups(self, obj):
+        """容错解析：识别含 play 清晰度表的剧集，并归入所属线路。"""
+        groups = []
+
+        def cands_of(play):
+            cands = []
+            if not isinstance(play, dict):
+                return cands
+            for k, v in play.items():
+                p = ''
+                if isinstance(v, dict):
+                    p = str(v.get('param', '') or v.get('url', '') or '')
+                elif isinstance(v, str):
+                    p = v
+                if not p:
+                    continue
+                q = _GZ_qnum(k)
+                if q <= 0:
+                    cands.append((0, p))
+                    continue
+                cands.append((q, p))
+            cands.sort(key=lambda x: -x[0])
+            return cands
+
+        def walk(o, ctx):
+            if isinstance(o, dict):
+                play = o.get('play')
+                cands = cands_of(play)
+                if cands:
+                    title = o.get('title') or o.get('name') or o.get('vod_name') or o.get('episode') or ''
+                    groups.append({
+                        'name': ctx.get('name') or '',
+                        'cid': ctx.get('cid'),
+                        'eps': [{'name': str(title), 'cands': cands}],
+                    })
+                    return
+                nctx = dict(ctx)
+                for k in ('name', 'cloud_name', 'vurl_cloud_name', 'vurl_name', 'source_name', 'title'):
+                    if isinstance(o.get(k), str) and o.get(k):
+                        nctx['name'] = o.get(k)
+                        break
+                if o.get('vurl_cloud_id') is not None:
+                    nctx['cid'] = o.get('vurl_cloud_id')
+                for v in o.values():
+                    walk(v, nctx)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v, ctx)
+
+        walk(obj, {})
+        # 同一线路的剧集合并
+        merged = {}
+        order = []
+        for g in groups:
+            key = g.get('cid') if g.get('cid') is not None else (g.get('name') or '')
+            if key not in merged:
+                merged[key] = {'name': g.get('name') or '', 'cid': g.get('cid'), 'eps': []}
+                order.append(key)
+            merged[key]['eps'].extend(g['eps'])
+        return [merged[k] for k in order]
+
+    # ------------------------------------------------------------ 接口
+
+    def _resolve(self, param):
+        if param in self._url_cache:
+            return self._url_cache[param]
+        params = {}
+        for kv in str(param).split('&'):
+            part = kv.split('=')
+            if len(part) == 2:
+                k = part[0]
+                if k == 'vod_d_id':
+                    k = 'vod_id'
+                params[k] = part[1]
+        obj = self._query('/App/Resource/VurlDetail/showOne', params)
+        url = str(obj.get('url', '') or obj.get('play_url', '') or '')
+        # 注意：这里不缓存。解析出的地址按登录会话绑定签名后端，坏会话
+        # 解析出的地址全是 403，缓存了会粘住整个会话；只有探通的地址才缓存。
+        return url
+
+    def _force_relogin(self):
+        """强制重新登录换一个会话：解析地址按会话绑定签名后端，坏会话
+        解析出的地址全是 403，同会话重取也没用，必须换会话。
+        换会话后旧地址全部作废，清掉直链与探测缓存。
+        注意方法名不能叫 _relogin：类里已有同名布尔属性 self._relogin
+        （防重复登录标志），会遮住方法导致 'bool' object is not callable。"""
+        self.token = ''
+        self.token_id = ''
+        self._relogin = False
+        self._url_cache.clear()
+        self._probe_cache.clear()
+        self._sign()
+
+    def _resolve_verified(self, param):
+        """取一条探得通的直链。探不通多半是当前会话签出的地址就是坏的，
+        同会话重取也没用，换会话重登再取；整次播放最多换 4 次会话
+        （实测坏会话约占一半，5 个会话里还全坏的概率很小）。
+        时间戳能提前判断：超前不到 10 小时的地址 CDN 必 403，不用探，
+        直接换会话，省一次探测。"""
+        for _ in range(5):
+            try:
+                url = self._resolve(param)
+            except Exception as e:
+                self.debug.append('rs:' + str(e))
+                return ''
+            if not url:
+                return ''
+            ahead = self._ts_hours_ahead(url)
+            if ahead is not None and ahead <= 10:
+                # 时间戳一看就是坏会话签的，探了也是 403，直接换会话
+                if getattr(self, '_sess_swaps', 0) >= 4:
+                    # 没得换了：探一次当最终判定，万一时间戳判断错了还有救
+                    if self._probe(url) is not None:
+                        self._url_cache[param] = url
+                        return url
+                    return ''
+                try:
+                    self._force_relogin()
+                    self._sess_swaps = getattr(self, '_sess_swaps', 0) + 1
+                except Exception as e:
+                    self.debug.append('rel:' + str(e))
+                    return ''
+                continue
+            if self._probe(url) is not None:
+                self._url_cache[param] = url
+                return url
+            if getattr(self, '_sess_swaps', 0) >= 4:
+                return ''
+            try:
+                self._force_relogin()
+                self._sess_swaps = getattr(self, '_sess_swaps', 0) + 1
+            except Exception as e:
+                self.debug.append('rel:' + str(e))
+                return ''
+        return ''
+
+    def _fetch_head(self, url, timeout=4, limit=16384):
+        self._ensure_play_ref()
+        key = ('raw', url)
+        if key in self._probe_cache:
+            return self._probe_cache[key]
+        hdrs = {
+            'User-Agent': 'Lavf/57.83.100',
+            'Referer': self.play_ref or self.host,
+            'Accept': '*/*',
+        }
+        res = None
+        try:
+            req = urllib.request.Request(url, headers=hdrs)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                res = resp.read(limit)
+        except Exception:
+            try:
+                req = urllib.request.Request(url, headers=dict(hdrs, Range='bytes=0-1023'))
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    res = resp.read(4096)
+            except Exception:
+                res = None
+        self._probe_cache[key] = res
+        return res
+
+    def _probe(self, url):
+        """探测直链：master 返回声明分辨率，media/文件返回 None（按标签采信）。"""
+        data = self._fetch_head(url)
+        if data is None:
+            return None
+        text = data.decode('utf-8', 'ignore').lstrip('\ufeff \r\n\t')
+        if text.startswith('#EXTM3U'):
+            heights = [int(m.group(2)) for m in re.finditer(r'RESOLUTION=(\d+)x(\d+)', text)]
+            if heights:
+                return {'kind': 'master', 'height': max(heights)}
+            return {'kind': 'media', 'height': None}
+        return {'kind': 'file', 'height': None}
 
     def search(self, key):
-        data = self.api_request("/App/Index/findMoreVod", {"keywords": key, "order_val": "1"}, 0)
+        r = self._query("/App/Index/findMoreVod", {"keywords": key, "order_val": "1"})
         out = []
-        if not data or "list" not in data:
+        data = r if isinstance(r, dict) else {}
+        lst = data.get("list")
+        if isinstance(lst, list):
+            for item in lst:
+                if not isinstance(item, dict):
+                    continue
+                continu = item.get("vod_continu", 0)
+                total = item.get("d_total", 0)
+                if total and str(total) != "0" and continu and str(continu) != "0":
+                    remarks = "全%s集" % total if str(continu) == str(total) else "更新至%s集" % continu
+                else:
+                    remarks = item.get("vod_year", item.get("vod_scroe", ""))
+                out.append({
+                    "vod_id": "%s/%s" % (item.get("vod_id", ""), continu),
+                    "vod_name": item.get("vod_name", ""),
+                    "vod_pic": (item.get("vod_pic", "") or "") + "@User-Agent=Dalvik/2.1.0",
+                    "vod_remarks": remarks,
+                })
             return out
-        for item in data["list"]:
-            continu = item.get("vod_continu", 0)
-            total = item.get("d_total", 0)
-            if total and str(total) != "0" and continu and str(continu) != "0":
-                remarks = "全%s集" % total if str(continu) == str(total) else "更新至%s集" % continu
-            else:
-                remarks = item.get("vod_year", item.get("vod_scroe", ""))
+        # 兜底：结构异常时用通用列表解析
+        for it in self._vod_list(data):
             out.append({
-                "vod_id": "%s/%s" % (item.get("vod_id", ""), continu),
-                "vod_name": item.get("vod_name", ""),
-                "vod_pic": (item.get("vod_pic", "") or "") + "@User-Agent=Dalvik/2.1.0",
-                "vod_remarks": remarks,
+                "vod_id": it.get("vod_id", ""),
+                "vod_name": it.get("vod_name", ""),
+                "vod_pic": it.get("vod_pic", ""),
+                "vod_remarks": it.get("vod_remarks", ""),
             })
         return out
 
     def detail(self, oid):
-        vod_id = oid.split("/")[0] if "/" in oid else oid
-        params1 = {"token_id": self.token_id, "vod_id": vod_id, "mobile_time": str(int(time.time())), "token": self.token}
-        play_info = self.api_request("/App/IndexPlay/playInfo", params1, 0)
-        params2 = {"vurl_cloud_id": "2", "vod_d_id": vod_id}
-        vurl_info = self.api_request("/App/Resource/Vurl/show", params2, 0)
-        vod_info = play_info.get("vodInfo", {})
+        vid = str(oid).split("/")[0] if "/" in str(oid) else str(oid)
+        play_info = self._query("/App/IndexPlay/playInfo", {
+            "token_id": self.token_id,
+            "vod_id": vid,
+            "mobile_time": str(int(time.time())),
+            "token": self.token,
+        })
+        info = play_info.get("vodInfo") or {}
+        if not info and isinstance(play_info.get("list"), list) and play_info["list"]:
+            info = play_info["list"][0] or {}
+        lines = self._lines(vid)
+        if not lines:
+            # 偶发失败不粘住：清掉可能残留的空缓存，再重取一次
+            self._vid_lines.pop(vid, None)
+            lines = self._lines(vid)
+        # 只取首条线路（cid=2 主线），按画质从高到低分组，与旧版契约一致
         quality_eps = {}
-        quality_order = []
-        vurl_list = vurl_info.get("list", [])
-        if isinstance(vurl_list, list):
-            for i, item in enumerate(vurl_list):
-                play_obj = item.get("play", {})
-                ep_name = vod_info.get("vod_name", "") if len(vurl_list) == 1 else str(i + 1)
-                for quality, ep in play_obj.items():
-                    if isinstance(ep, dict) and ep.get("param"):
-                        param = ep.get("param", "")
-                        if param:
-                            if quality not in quality_eps:
-                                quality_eps[quality] = []
-                                quality_order.append(quality)
-                            quality_eps[quality].append((ep_name, "gz:" + param + "||" + quality))
-        quality_order.sort(key=lambda q: self._quality_value(q), reverse=True)
-        lines = []
-        for quality in quality_order:
-            if quality_eps.get(quality):
-                lines.append((quality, quality_eps[quality]))
+        eps = (lines[0].get("eps") if lines else []) or []
+        for i, ep in enumerate(eps):
+            ep_name = _GZ_sanitize(ep.get("name")) or ("第%d集" % (i + 1))
+            for q, param in (ep.get("cands") or []):
+                if not param:
+                    continue
+                qq = int(q)
+                quality_eps.setdefault(qq, []).append(
+                    (ep_name, "gz:" + param + "||" + str(qq)))
+        out_lines = []
+        for q in sorted(quality_eps, reverse=True):
+            if quality_eps[q]:
+                out_lines.append((_GZ_qlabel(q) or "默认", quality_eps[q]))
         vod = {
-            "vod_name": vod_info.get("vod_name", ""),
-            "vod_pic": (vod_info.get("vod_pic", "") or "") + "@User-Agent=Dalvik/2.1.0",
-            "vod_year": vod_info.get("vod_year", ""),
-            "vod_area": vod_info.get("vod_area", ""),
-            "vod_actor": vod_info.get("vod_actor", ""),
-            "vod_director": vod_info.get("vod_director", ""),
-            "vod_content": (vod_info.get("vod_use_content", "") or "").replace("\u3000", "\n").strip(),
+            "vod_name": info.get("vod_name", ""),
+            "vod_pic": (info.get("vod_pic", "") or "") + "@User-Agent=Dalvik/2.1.0",
+            "vod_year": str(info.get("vod_year") or info.get("vod_addtime") or ""),
+            "vod_area": info.get("vod_area", ""),
+            "vod_actor": info.get("vod_actor", ""),
+            "vod_director": info.get("vod_director", ""),
+            "vod_content": (info.get("vod_use_content") or info.get("vod_content") or "").replace("\u3000", "\n").strip(),
         }
-        return vod, lines
+        return vod, out_lines
 
     def play(self, pid):
-        parts = pid.split("||")
-        params_str = parts[0]
-        resolution = parts[1] if len(parts) > 1 else ""
-        param_map = {}
-        for param in params_str.split("&"):
-            kv = param.split("=")
-            if len(kv) == 2:
-                key = "vod_id" if kv[0] == "vod_d_id" else kv[0]
-                param_map[key] = kv[1]
-        param_map["resolution"] = resolution
-        result = self.api_request("/App/Resource/VurlDetail/showOne", param_map, 0)
-        url = result.get("url", "")
-        header = {"User-Agent": "Lavf/57.83.100", "Referer": "http://WJiZxLXA2.com/"}
-        return 0, url, json.dumps(header)
-
-
-
-
-
+        if not pid:
+            return 0, "", ""
+        parts = str(pid).split("||")
+        param = parts[0]
+        if len(parts) > 1 and parts[1] and "resolution=" not in param:
+            param = param + "&resolution=" + parts[1]
+        self._sess_swaps = 0
+        self._ensure_play_ref()
+        url = ""
+        try:
+            url = self._resolve_verified(param)
+        except Exception:
+            url = ""
+        header = {"User-Agent": "Lavf/57.83.100", "Referer": self.play_ref or self.host}
+        return 0, url or "", json.dumps(header)
 class _Dbku:
     def __init__(self):
         self.host = "https://api.dbokutv.com"
