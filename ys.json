@@ -95,6 +95,7 @@
             "key": "无盘",
             "name": "天扬片单[片单]",
             "type": 3,
+            "hide": 1,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
             "ext": "https://sps.yy-gp.com/h1pdy/i.html"
@@ -119,7 +120,7 @@
             "type": 3,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
-            "ext": "https://sps.yy-gp.com/h27pv/i.html"
+            "ext": "https://sps.yy-gp.com/h1fwd/i.html"
         },
         {
             "key": "天音",
@@ -190,24 +191,6 @@
             "api": "./py/直憋.js"
         },
         {
-            "key": "py咕噜咕噜",
-            "name": "咕噜咕噜[影视]",
-            "type": 3,
-            "api": "./py/咕噜咕噜.py"
-        },
-        {
-            "key": "py枫叶",
-            "name": "枫叶影视[影视]",
-            "type": 3,
-            "api": "./py/枫叶.py"
-        },
-        {
-            "key": "py人",
-            "name": "人人影视[影视]",
-            "type": 3,
-            "api": "./py/人人.py"
-        },
-        {
             "key": "py懂",
             "name": "懂片帝[影视]",
             "type": 3,
@@ -218,18 +201,6 @@
             "name": "多多影视[影视]",
             "type": 3,
             "api": "./py/多多.py"
-        },
-        {
-            "key": "py看客",
-            "name": "看客影视[影视]",
-            "type": 3,
-            "api": "./py/看客.py"
-        },
-        {
-            "key": "py华谊",
-            "name": "华谊影视[影视]",
-            "type": 3,
-            "api": "./py/华谊.py"
         },
         {
             "key": "p一起看",
@@ -270,12 +241,6 @@
             "api": "./py/热播.py"
         },
         {
-            "key": "开心py",
-            "name": "开心影视[影视]",
-            "type": 3,
-            "api": "./py/开心.py"
-        },
-        {
             "key": "py华",
             "name": "华数影视[影视]",
             "type": 3,
@@ -292,12 +257,6 @@
             "name": "西瓜影视cat[影视]",
             "type": 3,
             "api": "./py/西瓜cat.js"
-        },
-        {
-            "key": "py韩",
-            "name": "韩剧[影视]",
-            "type": 3,
-            "api": "./py/韩小圈.py"
         },
         {
             "key": "py袋鼠",
@@ -342,22 +301,10 @@
             "changeable": 0
         },
         {
-            "key": "短剧1",
-            "name": "短剧聚合[短剧]",
-            "type": 3,
-            "api": "./py/短剧聚合.py"
-        },
-        {
             "key": "py_短剧",
             "name": "短剧聚合2[短剧]",
             "type": 3,
             "api": "./py/短剧合集.py"
-        },
-        {
-            "key": "py星芽",
-            "name": "星芽短剧[短剧]",
-            "type": 3,
-            "api": "./py/星芽.py"
         },
         {
             "key": "p七猫",
