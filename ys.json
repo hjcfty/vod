@@ -52,6 +52,7 @@
         {
             "key": "typdpy",
             "name": "🧡天扬影视🧡[影视]",
+            "hide": 1,
             "type": 3,
             "api": "./py/tyys.py"
         },
