@@ -1,0 +1,422 @@
+{
+    "spider": "./jar/vox.jar;md5;5892130832656ddd48a3627b3dd3eddf",
+    "notice": "天扬在线",
+    "logo": "https://img1.tucang.cc/api/image/show/e1e010e963362a803772e929d601d9a4",
+    "lives":[
+        {
+            "name": "📡咪咕直播",
+            "type": 0,
+            "url": "http://8.136.45.254:3000/"
+        },
+        {
+            "name": "📡咪咕直播2",
+            "type": 0,
+            "url": "http://59.110.42.158:3000/"
+        },
+        {
+            "name": "📡咪咕直播3",
+            "type": 0,
+            "url": "http://8.136.45.254:3000/"
+        },
+        {
+            "name": "📡央央视频",
+            "type": 0,
+            "url": "http://220.179.180.205:4000"
+        },
+        {
+            "name": "📡虎牙",
+            "type": 0,
+            "url": "https://sub.ottiptv.cc/huyayqk.m3u",
+            "ua": ""
+        },
+        {
+            "name": "📡斗鱼",
+            "type": 0,
+            "url": "https://sub.ottiptv.cc/douyuyqk.m3u",
+            "ua": ""
+        },
+        {
+            "name": "📡YY",
+            "type": 0,
+            "url": "https://sub.ottiptv.cc/yylunbo.m3u",
+            "ua": ""
+        },
+        {
+            "name": "📡BL",
+            "type": 0,
+            "url": "https://sub.ottiptv.cc/bililive.m3u",
+            "ua": ""
+        }
+    ],
+    "sites":[
+        {
+            "key": "typdpy",
+            "name": "🧡天扬影视🧡[影视]",
+            "type": 3,
+            "api": "./py/tyys.py"
+        },
+        {
+            "key": "py秒播瓜子",
+            "name": "🧡天扬影视2🧡[影视]",
+            "type": 3,
+            "api": "./py/瓜子.py"
+        },
+        {
+            "key": "p旺旺",
+            "name": "🧡天扬影视3🧡[影视]",
+            "type": 3,
+            "api": "./py/天扬旺旺.py"
+        },
+        {
+            "key": "py玩偶夸克",
+            "name": "🧡玩偶夸克影视🧡[影视]",
+            "type": 3,
+            "api": "./py/玩偶夸克.py"
+        },
+        {
+            "key": "py木偶夸克",
+            "name": "🧡木偶夸克影视🧡[影视]",
+            "type": 3,
+            "api": "./py/木偶夸克.py"
+        },
+        {
+            "key": "ty音乐榜单",
+            "name": "🧡天扬推荐音乐榜单🧡",
+            "type": 3,
+            "api": "./py/ty音乐.py"
+        },
+        {
+            "key": "py_酷搜",
+            "name": "天扬音乐榜单[音乐]",
+            "type": 3,
+            "api": "./py/酷我榜单默认128k.py"
+        },
+        {
+            "key": "无盘",
+            "name": "天扬片单[片单]",
+            "type": 3,
+            "hide": 1,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sps.yy-gp.com/h1pdy/i.html"
+        },
+        {
+            "key": "py_爱听",
+            "name": "天扬爱听音乐[音乐]",
+            "type": 3,
+            "api": "./py/爱听音乐.py"
+        },
+        {
+            "key": "下载",
+            "name": "下载客户端[下载]",
+            "type": 3,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sps.yy-gp.com/h27pv/i.html"
+        },
+        {
+            "key": "tymusic",
+            "name": "天扬音乐[音乐]",
+            "type": 3,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sps.yy-gp.com/h1fwd/i.html"
+        },
+        {
+            "key": "天音",
+            "name": "天扬带你听音乐[音乐]",
+            "type": 3,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "http://cfty.de5.net/music/index.html"
+        },
+        {
+            "key": "游戏天扬",
+            "name": "天扬游戏[游戏]",
+            "type": 3,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sps.yy-gp.com/h2jxt/i.html"
+        },
+        {
+            "key": "游戏2",
+            "name": "游戏2[游戏]",
+            "type": 3,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sanwan.ai/games/xingyun-moba/"
+        },
+        {
+            "key": "py家常",
+            "name": "天扬家常菜[菜谱]",
+            "type": 3,
+            "api": "./py/家常菜.py"
+        },
+        {
+            "key": "天扬导航",
+            "name": "天扬超级导航[导航]",
+            "type": 3,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sps.yy-gp.com/h2q1s/i.html"
+        },
+        {
+            "key": "webhome",
+            "name": "🧡网页应用🧡",
+            "type": 3,
+            "api": "csp_WebHome",
+            "ext": "./vox_webhome/ext.json",
+            "changeable": 0
+        },
+        {
+            "key": "py央视",
+            "name": "央视频",
+            "type": 3,
+            "hide": 1,
+            "api": "./py/央视频.py"
+        },
+        {
+            "key": "央",
+            "name": "电视节目[直播]",
+            "type": 3,
+            "jar": "./jar/WvSpider.jar;md5;9f2566e982e004a1ca30f15390e3f216",
+            "api": "csp_WvSpider",
+            "ext": "./py/央播.js"
+        },
+        {
+            "key": "cat直憋",
+            "name": "电视节目2",
+            "type": 3,
+            "hide": 1,
+            "api": "./py/直憋.js"
+        },
+        {
+            "key": "py懂",
+            "name": "懂片帝[影视]",
+            "type": 3,
+            "api": "./py/懂片帝.py"
+        },
+        {
+            "key": "py多多",
+            "name": "多多影视[影视]",
+            "type": 3,
+            "api": "./py/多多.py"
+        },
+        {
+            "key": "p一起看",
+            "name": "一起看影视[影视]",
+            "type": 3,
+            "api": "./py/一起看.py"
+        },
+        {
+            "key": "py1234",
+            "name": "1234影视",
+            "type": 3,
+            "hide": 1,
+            "api": "./py/1234.py"
+        },
+        {
+            "key": "py追剧",
+            "name": "极速追剧[影视]",
+            "type": 3,
+            "api": "./py/极速追剧.py"
+        },
+        {
+            "key": "cat_荐片app",
+            "name": "荐片影视",
+            "type": 3,
+            "hide": 1,
+            "api": "./py/荐片.js"
+        },
+        {
+            "key": "py金牌",
+            "name": "金牌影视[影视]",
+            "type": 3,
+            "api": "./py/金牌.py"
+        },
+        {
+            "key": "pyrb",
+            "name": "热播影视[影视]",
+            "type": 3,
+            "api": "./py/热播.py"
+        },
+        {
+            "key": "py华",
+            "name": "华数影视[影视]",
+            "type": 3,
+            "api": "./py/华数.py"
+        },
+        {
+            "key": "1905",
+            "name": "1905[影视]",
+            "type": 3,
+            "api": "./py/1905.py"
+        },
+        {
+            "key": "cat西瓜",
+            "name": "西瓜影视cat[影视]",
+            "type": 3,
+            "api": "./py/西瓜cat.js"
+        },
+        {
+            "key": "py袋鼠",
+            "name": "袋鼠影视[影视]",
+            "type": 3,
+            "api": "./py/袋鼠影视.py"
+        },
+        {
+            "key": "爸",
+            "name": "剧爸爸[影视]",
+            "type": 3,
+            "api": "./py/剧爸爸.py"
+        },
+        {
+            "key": "工厂",
+            "name": "影视工厂[影视]",
+            "type": 3,
+            "api": "./py/影视工厂.py"
+        },
+        {
+            "key": "csp_Bili",
+            "name": "🅱️哔哩合集[哔哩]",
+            "type": 3,
+            "api": "csp_BiliJs",
+            "filterable": 1,
+            "searchable": 1,
+            "changeable": 0,
+            "ext": {
+                "type": "./json/bili.json"
+            },
+            "style": {
+                "type": "rect",
+                "ratio": 1.333
+            }
+        },
+        {
+            "key": "csp_HongGuo",
+            "name": "🍎果子[短剧]",
+            "type": 3,
+            "api": "csp_HongGuo",
+            "searchable": 1,
+            "changeable": 0
+        },
+        {
+            "key": "py_短剧",
+            "name": "短剧聚合2[短剧]",
+            "type": 3,
+            "api": "./py/短剧合集.py"
+        },
+        {
+            "key": "p七猫",
+            "name": "七猫短剧[短剧]",
+            "type": 3,
+            "api": "./py/七猫短剧.py"
+        },
+        {
+            "key": "p河马",
+            "name": "河马短剧[短剧]",
+            "type": 3,
+            "api": "./py/河马短剧.py"
+        },
+        {
+            "key": "py虎牙",
+            "name": "虎牙直播[直播]",
+            "type": 3,
+            "api": "./py/虎牙直播.py"
+        },
+        {
+            "key": "py直",
+            "name": "聚合直播2[直播]",
+            "type": 3,
+            "api": "./py/聚合直播.py"
+        },
+        {
+            "key": "py_酷音乐",
+            "name": "酷音[音乐]",
+            "type": 3,
+            "api": "./py/酷我.py"
+        },
+        {
+            "key": "ww",
+            "name": "WWE[体育]",
+            "type": 3,
+            "api": "./py/wwe.py"
+        },
+        {
+            "key": "采集",
+            "name": "采集之王",
+            "type": 3,
+            "hide": 1,
+            "api": "./py/采集之王.py"
+        },
+        {
+            "key": "天堂",
+            "name": "天堂采集[影视]",
+            "type": 1,
+            "api": "http://caiji.dyttzyapi.com/api.php/provide/vod",
+            "searchable": 1,
+            "changeable": 0,
+            "categories":[
+                "国产剧",
+                "香港剧",
+                "韩国剧",
+                "欧美剧",
+                "台湾剧",
+                "日本剧",
+                "海外剧",
+                "泰国剧",
+                "短剧",
+                "动作片",
+                "喜剧片",
+                "爱情片",
+                "科幻片",
+                "恐怖片",
+                "剧情片",
+                "战争片",
+                "记录片",
+                "动画片",
+                "大陆综艺",
+                "港台综艺",
+                "日韩综艺",
+                "欧美综艺",
+                "国产动漫",
+                "日韩动漫",
+                "欧美动漫",
+                "港台动漫"
+            ]
+        },
+        {
+            "key": "搜",
+            "name": "搜tv啦",
+            "type": 3,
+            "hide": 1,
+            "api": "./py/sotvla.py"
+        },
+        {
+            "key": "csp_Config",
+            "name": "配置中心[配置]",
+            "type": 3,
+            "api": "csp_Config",
+            "searchable": 0,
+            "changeable": 0
+        },
+        {
+            "key": "盘搜合集",
+            "name": "盘搜合集[片单网盘]",
+            "type": 3,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sps.yy-gp.com/hfy9b/i.html"
+        },
+        {
+            "key": "push_agent",
+            "name": "🧡天扬推送🧡",
+            "type": 3,
+            "api": "csp_Push",
+            "searchable": 0,
+            "changeable": 0,
+            "hide": 1,
+            "timeout": 60
+        }
+    ]
+}
