@@ -50,6 +50,12 @@
     ],
     "sites":[
         {
+            "key": "tyhy",
+            "name": "🧡天扬秒播🧡[影视]",
+            "type": 3,
+            "api": "./py/华谊.py"
+        },
+        {
             "key": "pyrb",
             "name": "天扬热播影视[影视]",
             "type": 3,
