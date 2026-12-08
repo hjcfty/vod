@@ -193,6 +193,12 @@
             "changeable": 0
         },
         {
+            "key": "看剧",
+            "name": "看剧[影视]",
+            "type": 3,
+            "api": "./py/kanju.py"
+        },
+        {
             "key": "py央视",
             "name": "央视频",
             "type": 3,
