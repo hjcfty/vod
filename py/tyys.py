@@ -553,9 +553,10 @@ _GZ_IMG_UA = '@User-Agent=Dalvik/2.1.0 (Linux; U; Android ' + _GZ_BUILD_RELEASE 
 _GZ_PHONE_MODEL = (_GZ_MANUFACTURER + '-' + _GZ_BUILD_MODEL).lower()
 
 # 备用请求头（同一 App 的不同渠道包），主用配置被拒时轮换。
-# 顺序：实测 3.0.4.7 这套目前能直接登上，3.0.5.2 那套先 signIn 403 再
-# signUp 403（设备已注册），放后面当兜底；顺序只影响登录快慢，不影响结果。
+# 顺序：2026-12-08 按 Gz360 新版，3.0.6.4 放最前（上一轮新 guazi.py
+# 实测登录一次成功）；3.0.4.7 次之，3.0.5.2 垫底；顺序只影响登录快慢。
 _GZ_HEADER_PROFILES = [
+    {'code': 'GZ0055', 'version': '2610029', 'packagename': 'com.i2903b2333.sfd10a7f80.j3c629c14020261203', 'ver': '3.0.6.4'},
     {'code': 'GZ0055', 'version': '2604028', 'packagename': 'com.j72416e313.k5597a3177.r29942581220260512', 'ver': '3.0.4.7'},
     {'code': _GZ_HDR_CODE, 'version': _GZ_HDR_VERSION, 'packagename': _GZ_HDR_PKG, 'ver': _GZ_HDR_VER},
 ]
@@ -1065,7 +1066,8 @@ class _Guazi:
         request_key = _GZ_hex_upper(_GZ_aes_encrypt(body, key.encode(), iv.encode()))
         keys = _GZ_rsa_encrypt_b64(json.dumps({'key': key, 'iv': iv}, separators=(',', ':')).encode('utf-8'))
         form = [
-            ('token_id', self.token_id),
+            # token_id 传空串，按 Gz360 新版（与新 guazi.py 一致）
+            ('token_id', ''),
             ('token', self.token),
             ('phone_type', '1'),
             ('request_key', request_key),
@@ -1127,7 +1129,10 @@ class _Guazi:
     def _query(self, path, params):
         self._ensure_init()
         r = self._req(path, params)
-        code = int(r.get('code', 0) or 0)
+        try:
+            code = int(r.get('code', 0) or 0)
+        except Exception:
+            code = 0
         if code in (401, 403) and not self._relogin:
             self._relogin = True
             try:
@@ -1135,7 +1140,10 @@ class _Guazi:
                 self.token_id = ''
                 self._sign()
                 r = self._req(path, params)
-                code = int(r.get('code', 0) or 0)
+                try:
+                    code = int(r.get('code', 0) or 0)
+                except Exception:
+                    code = 0
             except Exception:
                 pass
         if code != 200:
@@ -1886,62 +1894,94 @@ class _Chabeihu:
 
 
 class _Jinpai:
-    # 金牌影院，已替换为新线路（2026-12-08，老楚给的新金牌源）：
-    # 旧 6 个域名 sizhengxt / sdzhgt / jiabaide / 9zhoukj / cqzuoer / hellosht52bwb 已坏，
-    # 换成用户给的 Aidianying 金牌源：https://www.lwdys.com
-    # KEY 与旧源相同，签名 sign = sha1(md5(参数串 + key + t))，与新源文件 _____APP__1__1_tzmi.py 一致。
-    # 接口保持不变：search / detail / play，供 Spider 的 SEARCH_SOURCES（jpai）调用，
-    # play 仍返回 (0, [清晰度名, url, ...], header_json)，detail 仍返回 ("金牌", [(集名, "jpai:vid@@nid")])。
-    HOST = "https://www.lwdys.com"
-    HOSTS = [HOST]
+    # 金牌影院,转写自 JS 猫源 ___2_a0nl.js
+    # 签名 sign = sha1(md5(参数串 + key + t)),6 域名顺序试、通了钉住
+    HOSTS = [
+        "https://www.sizhengxt.com",
+        "https://www.sdzhgt.com",
+        "https://www.jiabaide.cn",
+        "https://m.9zhoukj.com",
+        "https://m.cqzuoer.com",
+        "https://www.hellosht52bwb.com",
+    ]
     KEY = "cb808529bae6b6be45ecfab29a4889bc"
     UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-          "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+          "(KHTML, like Gecko) Chrome/126.0.6478.61 Safari/537.36")
 
     def __init__(self):
-        self.host = self.HOST
+        self.host = self.HOSTS[0]
         self.session = requests.Session()
 
     def warmup(self):
-        # 单域名，无需测速；只探一次 hotSearch，确认新线路通，失败也不影响后续调用。
+        # 后台预热:并行测速 6 个域名,钉住最快的一个,首搜不用现测
+        def _probe(h):
+            t0 = time.time()
+            try:
+                r = self.session.get(h + "/api/mw-movie/anonymous/get/filer/type",
+                                     headers=self._sign_headers(), timeout=8)
+                if r.status_code == 200:
+                    data = r.json().get("data")
+                    if isinstance(data, list) and data:
+                        return (h, time.time() - t0, True)
+            except Exception:
+                pass
+            return (h, time.time() - t0, False)
+
+        best = None
+        best_dt = None
         try:
-            r = self.session.get(
-                self.host + "/api/mw-movie/anonymous/home/hotSearch",
-                headers=self._sign_headers(""), timeout=8)
-            if r.status_code == 200:
-                r.json()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(self.HOSTS)) as ex:
+                for h, dt, ok in ex.map(_probe, self.HOSTS):
+                    if ok and (best_dt is None or dt < best_dt):
+                        best = h
+                        best_dt = dt
         except Exception:
             pass
+        if best:
+            self.host = best
 
-    def _sign_headers(self, sign_base=""):
-        # 新源签名：sign = sha1(md5(sign_base + "&key=" + KEY + "&t=" + t))
-        # sign_base 为空时就是 "key=...&t=..."（hotSearch 用法，与新源文件一致）。
+    def _qs(self, params):
+        parts = []
+        for k, v in params.items():
+            if v is None or v == "":
+                continue
+            parts.append("%s=%s" % (k, v))
+        return "&".join(parts)
+
+    def _sign_headers(self, params=None):
+        params = params or {}
         t = str(int(time.time() * 1000))
-        if sign_base:
-            data = "%s&key=%s&t=%s" % (sign_base, self.KEY, t)
-        else:
-            data = "key=%s&t=%s" % (self.KEY, t)
+        merged = dict(params)
+        merged["key"] = self.KEY
+        merged["t"] = t
         sign = hashlib.sha1(
-            hashlib.md5(data.encode("utf-8")).hexdigest().encode("utf-8")
+            hashlib.md5(self._qs(merged).encode("utf-8")).hexdigest().encode("utf-8")
         ).hexdigest()
         return {
             "User-Agent": self.UA,
             "Accept": "application/json, text/plain, */*",
-            "referer": self.host,
             "sign": sign,
             "t": t,
+            "deviceid": str(uuid.uuid4()),
         }
 
-    def _json(self, path, sign_base=""):
-        try:
-            r = self.session.get(self.host.rstrip("/") + path,
-                                 headers=self._sign_headers(sign_base),
-                                 timeout=15)
-            d = r.json()
-            if isinstance(d, dict) and d:
-                return d
-        except Exception:
-            pass
+    def _json(self, path, params=None):
+        hosts = list(dict.fromkeys([self.host] + self.HOSTS))
+        for h in hosts:
+            try:
+                url = h.rstrip("/") + path
+                q = self._qs(params or {})
+                if q:
+                    url = url + "?" + q
+                r = self.session.get(url, headers=self._sign_headers(params or {}),
+                                     timeout=15)
+                d = r.json()
+                if isinstance(d, dict) and d:
+                    if h != self.host:
+                        self.host = h.rstrip("/")
+                    return d
+            except Exception:
+                continue
         return {}
 
     def _norm_key(self, k):
@@ -1967,11 +2007,8 @@ class _Jinpai:
         return lst[0] if lst else {}
 
     def search(self, key):
-        # 新源 search：pageSize=12，不带 sourceCode，签名串与 URL 参数一致
-        sign_base = "keyword=%s&pageNum=1&pageSize=12" % key
-        path = ("/api/mw-movie/anonymous/video/searchByWord?keyword=%s&pageNum=1&pageSize=12"
-                % urllib.parse.quote(str(key), safe=""))
-        res = self._json(path, sign_base)
+        params = {"keyword": key, "pageNum": 1, "pageSize": "8", "sourceCode": "1"}
+        res = self._json("/api/mw-movie/anonymous/video/searchByWord", params)
         result = (res.get("data") or {}).get("result") or {}
         out = []
         for it in self._norm_list(result.get("list") or []):
@@ -1992,23 +2029,18 @@ class _Jinpai:
         return out
 
     def detail(self, oid):
-        res = self._json("/api/mw-movie/anonymous/video/detail?id=%s" % oid,
-                         "id=%s" % oid)
+        res = self._json("/api/mw-movie/anonymous/video/detail", {"id": str(oid)})
         vod = self._norm_one(res.get("data") or {})
         if not vod:
             return None, []
         vid = str(vod.get("vod_id") or oid)
         eps = []
-        ep_list = vod.get("episodelist") or []
-        count = len(ep_list)
-        for index, ep in enumerate(ep_list):
+        for index, ep in enumerate(vod.get("episodelist") or []):
             nid = ep.get("nid")
             if nid is None:
                 continue
-            # 新源 episode 自带 name（"1"、"2"…），优先用它；没有才用“第X集”
-            name = str(ep.get("name") or "").strip()
-            if not name:
-                name = "第%d集" % (index + 1) if count > 1 else vod.get("vod_name", "")
+            count = len(vod.get("episodelist") or [])
+            name = "第%d集" % (index + 1) if count > 1 else vod.get("vod_name", "")
             eps.append((name, "jpai:%s@@%s" % (vid, nid)))
         info = {
             "vod_name": vod.get("vod_name", ""),
@@ -2019,7 +2051,7 @@ class _Jinpai:
             "vod_actor": vod.get("vod_actor", ""),
             "vod_director": vod.get("vod_director", ""),
             "vod_content": vod.get("vod_content", ""),
-            "type_name": vod.get("vod_class") or vod.get("type_name") or "",
+            "type_name": vod.get("vod_class", ""),
         }
         lines = [("金牌", eps)] if eps else []
         return info, lines
@@ -2028,29 +2060,15 @@ class _Jinpai:
         parts = str(rest).split("@@")
         vid = parts[0] if len(parts) > 0 else ""
         nid = parts[1] if len(parts) > 1 else ""
-        # 新源 play：不带 clientType，签名串就是 id + nid（与新源文件一致）
-        res = self._json(
-            "/api/mw-movie/anonymous/v2/video/episode/url?id=%s&nid=%s" % (vid, nid),
-            "id=%s&nid=%s" % (vid, nid))
-        data = res.get("data") or {}
-        items = data.get("list") or [] if isinstance(data, dict) else []
+        params = {"clientType": "1", "id": vid, "nid": nid}
+        res = self._json("/api/mw-movie/anonymous/v2/video/episode/url", params)
         urls = []
-        plain = []
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            name = item.get("resolutionName") or item.get("resolution") or item.get("name") or ""
-            url = item.get("url") or ""
-            if not url:
-                continue
-            if name:
-                urls.append(str(name))
+        for item in (res.get("data") or {}).get("list") or []:
+            name = item.get("resolutionName")
+            url = item.get("url")
+            if name and url:
+                urls.append(name)
                 urls.append(url)
-            else:
-                plain.append(url)
-        if not urls and plain:
-            # 只有裸 url、没有清晰度名时，直接返回单个地址（与 _Dbku/_Guazi 的约定一致）
-            urls = plain[0] if len(plain) == 1 else plain
         header = {
             "User-Agent": self.UA,
             "sec-ch-ua-platform": '"Windows"',
@@ -2068,7 +2086,6 @@ class Spider(Spider):
 
 
     # 瓜子线路已加回并放首位（2026-12-05 瓜子视频 CDN 已恢复，老楚令加回并放首位）
-    # 金牌线路已替换（2026-12-08 旧 6 域名已坏，老楚令换成 lwdys.com 新金牌源）
     # 茶杯狐线路已删除（2026-12-04 茶杯狐最慢 7 秒+，老楚令删掉，等有了好的播放线路再添；
     # _Chabeihu 类仍留在文件里，等他发来好的线路再添回）
     SEARCH_SOURCES = [
