@@ -50,8 +50,14 @@
     ],
     "sites":[
         {
+            "key": "pyrb",
+            "name": "天扬热播影视[影视]",
+            "type": 3,
+            "api": "./py/热播.py"
+        },
+        {
             "key": "typdpy",
-            "name": "🧡天扬影视🧡[影视]",
+            "name": "🧡天扬影视1🧡[影视]",
             "type": 3,
             "api": "./py/tyys.py"
         },
@@ -251,12 +257,6 @@
             "name": "金牌影视[影视]",
             "type": 3,
             "api": "./py/金牌.py"
-        },
-        {
-            "key": "pyrb",
-            "name": "热播影视[影视]",
-            "type": 3,
-            "api": "./py/热播.py"
         },
         {
             "key": "py华",
