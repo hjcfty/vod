@@ -1510,20 +1510,30 @@ class Spider(Spider):
 
     # ------------------------------------------------------------ 播放
     def _durl(self, aid, cid, qn):
-        """playurl fnval=1 取 durl 直链（单段 mp4）；拿不到回空串。"""
+        """playurl fnval=1 取 durl 直链（单段 mp4）；返回 (url, size字节)。
+        拿不到回 ("", 0)。"""
         url = ("https://api.bilibili.com/x/player/playurl?avid={}&cid={}&qn={}"
                "&fnval=1&fnver=0&fourk=1&_={}").format(
                    aid, cid, qn, int(time.time() * 1000))
         try:
             p = self._get_json(url, REFERER_WWW)
         except Exception:
-            return ""
+            return "", 0
         if p.get("code") != 0:
-            return ""
+            return "", 0
         durl = (p.get("data") or {}).get("durl") or []
         if not durl:
-            return ""
-        return (durl[0] or {}).get("url") or ""
+            return "", 0
+        d0 = durl[0] or {}
+        try:
+            size = int(d0.get("size") or 0)
+        except Exception:
+            size = 0
+        return (d0.get("url") or ""), size
+
+    # 超长视频单文件 mp4 超过这个体积时，播片器起播慢、看着像卡住；
+    # 改走 MPD 分段流（未登录只有 480P/360P，但能立刻起播）。
+    BIG_FILE = 500 * 1024 * 1024
 
     def _proxy_base(self):
         """壳子本地代理裸基址：getProxyUrl() 返回“基址?do=py”，剥掉后缀。"""
@@ -1584,18 +1594,32 @@ class Spider(Spider):
                 }
             # MPD 基址拿不到，退回 durl
         url = ""
+        big = False
         for qn in qns:
-            url = self._durl(aid, cid, qn)
+            url, sz = self._durl(aid, cid, qn)
             if url:
+                big = sz > self.BIG_FILE
                 break
         if not url:
             # 兜底再试 64/32/16
             for qn in ("64", "32", "16"):
                 if qn in qns:
                     continue
-                url = self._durl(aid, cid, qn)
+                url, sz = self._durl(aid, cid, qn)
                 if url:
+                    big = sz > self.BIG_FILE
                     break
+        if url and big:
+            # 超大单文件改走 MPD 分段流，立刻能起播（未登录 480P/360P）
+            mpd = self._mpd_url(aid, cid, "32")
+            if mpd:
+                return {
+                    "parse": 0,
+                    "url": mpd,
+                    "header": header,
+                    "format": "application/dash+xml",
+                    "danmaku": API_DM.format(cid),
+                }
         return {
             "parse": 0,
             "url": url,
