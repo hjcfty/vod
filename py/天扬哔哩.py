@@ -26,13 +26,17 @@ import re
 import time
 import urllib.parse
 import urllib.request
+import uuid
 from base.spider import Spider
 
 # ---------------------------------------------------------------- 固定量
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36")
-# jar 里写死的 buvid3（无登录配置时所有请求都带它；实测随机值也通，这里沿用固定值）
+# jar 里写死的 buvid3 是所有用户共用的“设备号”，B 站风控一盯就一片全拦；
+# py 改成每台设备自己生成一个、存 bili_buvid.txt 复用，撞号的概率就没了。
+# 兜底仍用 jar 那个值（文件写不进去时）。
 BUVID3 = "buvid3=84B0395D-C9F2-C490-E92E-A09AB48FE26E71636infoc"
+BUVID_FILE = "bili_buvid.txt"
 API_SEARCH = ("https://api.bilibili.com/x/web-interface/search/type"
               "?search_type=video&keyword={}&order={}&duration={}&page={}")
 API_POPULAR = "https://api.bilibili.com/x/web-interface/popular?ps=20"
@@ -998,12 +1002,45 @@ class Spider(Spider):
         except Exception:
             pass
 
+    def _buvid(self):
+        """本机专属 buvid3：读 bili_buvid.txt，没有就生成一个存下来复用。
+        格式照 B 站的 UUID 大写 + infoc；写不进文件就回 jar 的固定值兜底。"""
+        if getattr(self, "_buvid_cache", ""):
+            return self._buvid_cache
+        p = ""
+        try:
+            base = os.path.dirname(os.path.abspath(__file__))
+            p = os.path.join(base, BUVID_FILE) if base else ""
+        except Exception:
+            p = ""
+        val = ""
+        if p:
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    val = (f.read() or "").strip()
+            except Exception:
+                val = ""
+        if not val:
+            try:
+                val = str(uuid.uuid4()).upper() + "infoc"
+            except Exception:
+                val = ""
+        if val and p:
+            try:
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(val)
+            except Exception:
+                pass
+        self._buvid_cache = val or BUVID3.split("=", 1)[1]
+        return self._buvid_cache
+
     def _cookie_header(self):
         # 优先 ext 里的 Cookie，其次扫码登录存的文件，都没有只剩 buvid3
         ck = (self._cookie or "").strip() or self._read_file_cookie()
+        buvid = "buvid3=" + self._buvid()
         if not ck:
-            return BUVID3
-        return ck if "buvid3=" in ck else ck + ";" + BUVID3
+            return buvid
+        return ck if "buvid3=" in ck else ck + ";" + buvid
 
     def _headers(self, referer):
         if referer not in self._headers_cache:
