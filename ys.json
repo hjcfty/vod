@@ -65,19 +65,28 @@
             "key": "typdpy",
             "name": "🧡天扬影视1🧡[影视]",
             "type": 3,
+            "hide": 1,
             "api": "./py/tyys.py"
         },
         {
             "key": "py秒播瓜子",
             "name": "🧡天扬影视2🧡[影视]",
             "type": 3,
+            "hide": 1,
             "api": "./py/瓜子.py"
         },
         {
             "key": "p旺旺",
             "name": "🧡天扬影视3🧡[影视]",
             "type": 3,
+            "hide": 1,
             "api": "./py/天扬旺旺.py"
+        },
+        {
+            "key": "xbw",
+            "name": "天扬街机[游戏]",
+            "type": 3,
+            "api": "./py/小霸王.py"
         },
         {
             "key": "py玩偶夸克",
