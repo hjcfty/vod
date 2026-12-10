@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+# v24（2026-12-10）：播放主路翻转——先走酷我（多档次 高品质320K → 标准128K，
+# 逐档试，第一档取到即停；无损 FLAC 已略过，从 320K 起播更快、切歌更快），酷我搜不到或两档都取不到链时才回落哔哩；哔哩只留作兜底，不删。
+# 歌词仍走 QQ/酷狗并行取 lrc（酷我源的 SSA 字幕不搬）。其余（分类、榜单、搜索、歌手详情、歌单、
+# 详情页选集拼法、bili:/bili_aid: 播放串形态）一律不动。
 import re
 import os
 import json
@@ -18,7 +22,7 @@ except Exception:
             pass
 
 # ===================== QQ 音乐索引 v2 =====================
-# 榜单与搜索走 QQ 音乐公开接口（无需登录）；播放走哔哩。
+# 榜单与搜索走 QQ 音乐公开接口（无需登录）；播放走酷我（多档次），哔哩只作兜底。
 # 榜单：fcg_myqq_toplist.fcg 官方列表共 25 个，MV 榜（201，无歌单）与有声榜（75，无歌曲字段）除外，实留 23 个。
 # 歌手分类：v8.fcg 歌手列表，key={地区}_{性别}_all；实测有效的只有华语 cn 与欧美 eu 两区、男/女/组合（team）三类，
 #   共 6 个（kr/jp/as/na 地区码与 group 写法均回空；genre 只能是 all）。
@@ -100,7 +104,7 @@ _KG_SPECIAL_LIST_URL = ("http://mobilecdnbj.kugou.com/api/v3/tag/specialList?pla
 _KG_SPECIAL_SONG_URL = ("http://mobilecdnbj.kugou.com/api/v3/special/song?"
                         "specialid=%d&page=%d&pagesize=%d")
 
-# 酷我兜底播放（128k）：搜歌与取链的接口与请求头照老楚发的酷我源（______128k_6_w3f2.py）。
+# 酷我播放主路（v24：多档次 320 → 128，从 320K 起，略过无损 FLAC）：搜歌与取链的接口与请求头照老楚发的酷我源（______128k_6_w3f2.py / ___0_lep6.py）。
 _KW_UA = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S9080) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
     "Referer": "http://www.kuwo.cn/",
@@ -111,9 +115,19 @@ _KW_PLAY_UA = {
 }
 _KW_SEARCH_URL = ("https://search.kuwo.cn/r.s?all=%s&ft=music&itemset=web_2013"
                   "&client=kt&pn=0&rn=30&rformat=json&encoding=utf8")
-_KW_RESOLVE_URL = ("https://nmobi.kuwo.cn/mobi.s?f=web&user=0&source=kwplayer_ar_4.4.2.7_B_nuoweida_vh.apk"
-                   "&type=convert_url_with_sign&rid=%s&bitrate=128&format=mp3")
-_KW_SONG_RE = re.compile(r"'SONGNAME':'(.*?)'.*?'ARTIST':'(.*?)'.*?'MUSICRID':'MUSIC_(\d+)'", re.S)
+# v24：酷我取链两档（照酷我源 playerContent 的写法）：高品质320K → 标准128K，
+# 逐档试，第一档取到即停。无损 FLAC 2000 已略过（2026-12-10 他定：从 320K 起播更快、切歌更快、网络不好也友好）。
+_KW_QUALITIES = [
+    ("高品质320K", 320, "mp3"),
+    ("标准128K", 128, "mp3"),
+]
+_KW_RESOLVE_TMPL = ("https://nmobi.kuwo.cn/mobi.s?f=web&user=0&source=kwplayer_ar_4.4.2.7_B_nuoweida_vh.apk"
+                    "&type=convert_url_with_sign&rid=%s&bitrate=%d&format=%s")
+# 酷我搜索条目在返回文本里的字段顺序是 ARTIST → DURATION → MUSICRID → SONGNAME，
+# 必须按这个顺序抓。之前按 SONGNAME → ARTIST → MUSICRID 抓，抓到的 rid 全是下一首的歌
+# （2026-12-10 薛之谦实测：显示“演员 (Live片段)”实际播的是 DJ 版，点“丑八怪”播的是“演员”）。
+# [,\{] 是为了不把 AARTIST 认成 ARTIST。DURATION 顺手抓来，<60 秒的片段直接扣分。
+_KW_SONG_RE = re.compile(r"[,\{]'ARTIST':'(.*?)'.*?'DURATION':'(\d+)'.*?'MUSICRID':'MUSIC_(\d+)'.*?'SONGNAME':'(.*?)'", re.S)
 _QQ_PAGE = 30
 
 
@@ -342,7 +356,7 @@ def _kg_special_songs(specialid, limit=300):
 
 
 def _kg_special_to_vod(s):
-    """酷狗歌单原始项 -> 壳子 vod（点开详情出歌单里的歌，歌仍走哔哩播）。
+    """酷狗歌单原始项 -> 壳子 vod（点开详情出歌单里的歌，歌走酷我主路播，哔哩兜底）。
     vod_id 带 4 段：kgspecial||{specialid}||{歌单名}||{封面地址}，详情页用第 4 段当封面；
     imgurl 里的 {size} 占位换成 400。"""
     if not isinstance(s, dict):
@@ -366,8 +380,9 @@ def _kg_special_to_vod(s):
 
 
 def _kw_search(name, singer):
-    """酷我搜歌 -> [(歌名, 歌手, rid)]。搜“歌名 歌手”，取前 30 条。
-    接口与解析照老楚发的酷我源（______128k_6_w3f2.py）：search.kuwo.cn/r.s，本机实测通。"""
+    """酷我搜歌 -> [(歌名, 歌手, rid, 时长秒)]。搜“歌名 歌手”，取前 30 条。
+    接口与解析照老楚发的酷我源（______128k_6_w3f2.py）：search.kuwo.cn/r.s，本机实测通。
+    返回的 rid 与歌名、歌手是同一条的（正则按 ARTIST → DURATION → MUSICRID → SONGNAME 顺序抓）。"""
     kw = (str(name or "") + " " + str(singer or "")).strip()
     if not kw:
         return []
@@ -381,27 +396,77 @@ def _kw_search(name, singer):
         rid = str(m.group(3) or "").strip()
         if not rid:
             continue
-        sname = re.sub(r"<[^>]+>", "", str(m.group(1) or "")).replace("&nbsp;", " ").strip()
-        sartist = re.sub(r"<[^>]+>", "", str(m.group(2) or "")).replace("&nbsp;", " ").strip()
+        sname = re.sub(r"<[^>]+>", "", str(m.group(4) or "")).replace("&nbsp;", " ").strip()
+        sartist = re.sub(r"<[^>]+>", "", str(m.group(1) or "")).replace("&nbsp;", " ").strip()
+        try:
+            dur = int(m.group(2) or 0)
+        except Exception:
+            dur = 0
         if sname:
-            out.append((sname, sartist, rid))
+            out.append((sname, sartist, rid, dur))
     return out
 
 
+# 酷我挑歌时要扣掉的版本词：Live/现场/DJ/翻唱/片段/伴奏等都不是原版录音室版，播出来版本就不对。
+# 注意：弹唱版不扣（“离别开出花 (弹唱版)”是他认的版本），完整版不扣（完整版是好事）。
+_KW_BAD_VERSION = ("live", "现场", "dj", "cover", "翻唱", "片段", "伴奏", "纯音乐",
+                   "remix", "混音", "钢琴", "吉他", "治愈", "助眠", "车载", "咚鼓",
+                   "hifi", "发烧", "饭制", "饭拍", "抖音版", "快手", "封神", "混剪",
+                   "串烧", "合集", "盘点", "试听", "教学", "教程", "弹奏", "鼓谱",
+                   "琴谱", "伪唱", "翻跳")
+
+
+def _kw_clean_name(s):
+    """歌名去括号后缀与标点：把“演员 (Live片段)”“演员---（薛之谦）”“绅.士”都收成“演员”“绅士”，供精确比对。"""
+    s = str(s or "")
+    s = re.sub(r"[(\[（【][^)\]）】]*[)\]）】]", "", s)
+    s = re.sub(r"[\s\-–—_.,。·]+", "", s)
+    return s.lower()
+
+
 def _kw_pick_best(results, name, singer):
-    """酷我搜歌结果里挑最像的一条 -> rid。歌名对上 +50、歌手对上 +20，歌名一条都对不上不硬推（避免播错歌）。"""
+    """酷我搜歌结果里挑最像原版的一条 -> rid。
+    歌名去括号标点后精确对上 +60、含歌名 +50；歌手完全一致 +30、含任一歌手名 +20，
+    歌名对不上或歌手对不上直接不要（避免播成别人的歌或讲书的章节）；
+    带 Live/现场/DJ/cover/翻唱/片段/伴奏等版本词的扣 60，时长 <60 秒的片段扣 60；
+    扣完 <50 分的不硬推，交回哔哩兜底，别播错版本。"""
     if not results:
         return ""
     target = _norm_singer(str(name or ""))
+    target_clean = _kw_clean_name(name)
     singer_norm = _norm_singer(str(singer or ""))
+    singer_parts = [p for p in re.split(r"[/、,，&]", str(singer or "")) if _norm_singer(p)]
+    tgt_low = str(name or "").lower()
     best_rid = ""
     best_score = -1
-    for idx, (sname, sartist, rid) in enumerate(results):
-        score = max(0, 10 - idx)
-        if target and target in _norm_singer(sname):
-            score += 50
-        if singer_norm and singer_norm in _norm_singer(sartist):
-            score += 20
+    for idx, item in enumerate(results):
+        sname, sartist, rid = item[0], item[1], item[2]
+        dur = item[3] if len(item) > 3 else 0
+        sn_norm = _norm_singer(sname)
+        sn_clean = _kw_clean_name(sname)
+        sa_norm = _norm_singer(sartist)
+        if target_clean and sn_clean == target_clean:
+            name_score = 60
+        elif target and target in sn_norm:
+            name_score = 50
+        else:
+            continue
+        if not singer_norm:
+            artist_score = 20
+        elif sa_norm == singer_norm:
+            artist_score = 30
+        elif any(_norm_singer(p) and _norm_singer(p) in sa_norm for p in singer_parts):
+            artist_score = 20
+        else:
+            continue
+        score = max(0, 10 - idx) + name_score + artist_score
+        low = str(sname or "").lower()
+        for w in _KW_BAD_VERSION:
+            if w in low and w not in tgt_low:
+                score -= 60
+                break
+        if dur and dur < 60:
+            score -= 60
         if score > best_score:
             best_score = score
             best_rid = rid
@@ -410,21 +475,139 @@ def _kw_pick_best(results, name, singer):
     return best_rid
 
 
-def _kw_resolve_url(rid):
-    """酷我取链（128k mp3）-> 直链 URL，拿不到返回 ''。
-    接口照老楚发的酷我源：nmobi.kuwo.cn/mobi.s，convert_url_with_sign，bitrate=128。
-    注意：mobi.s 在本机服务器上回 code 407（疑似要签名或拦机房 IP），未在本机验通直链；须老楚手机上验。"""
-    rid = str(rid or "").strip()
-    if not rid:
+# 酷我歌手页取歌：通用搜歌（r.s ft=music）前 30 条全是 Live/DJ/翻唱/片段/用户上传，
+# 热门歌的原版录音室版根本不在里面（翻 4 页 120 条也只有有声书章节），所以主路改走歌手页。
+_KW_ARTIST_SEARCH_URL = ("https://search.kuwo.cn/r.s?client=kt&pn=0&rn=10&all=%s"
+                         "&vipver=1&ft=artist&encoding=utf8&rformat=json&mobi=1")
+_KW_ARTIST_MUSIC_URL = ("http://wapi.kuwo.cn/api/www/artist/artistMusic?"
+                        "artistid=%s&pn=%d&rn=30")
+_KW_ARTIST_ID_CACHE = {}
+_KW_ARTIST_SONGS_CACHE = {}
+
+
+def _kw_artist_id(singer):
+    """歌手名 -> 酷我 artistid。搜歌手（ft=artist），取 ARTIST 完全一致的那条；结果缓存。
+    多歌手时只取第一位（如“薛之谦/张婉清”只搜薛之谦）。"""
+    singer = str(singer or "").strip()
+    if not singer:
+        return ""
+    if singer in _KW_ARTIST_ID_CACHE:
+        return _KW_ARTIST_ID_CACHE[singer]
+    first = re.split(r"[/、,，&]", singer)[0].strip()
+    if not first:
         return ""
     try:
-        r = requests.get(_KW_RESOLVE_URL % rid, headers=_KW_PLAY_UA, timeout=12)
+        r = requests.get(_KW_ARTIST_SEARCH_URL % quote(first), headers=_KW_UA, timeout=12)
         d = r.json() or {}
     except Exception:
         return ""
-    if d.get("code") == 200:
-        return str((d.get("data") or {}).get("url") or "")
+    aid = ""
+    for it in (d.get("abslist") or []):
+        if not isinstance(it, dict):
+            continue
+        if str(it.get("ARTIST") or "").strip() == first:
+            aid = str(it.get("ARTISTID") or "").strip()
+            break
+    if not aid:
+        for it in (d.get("abslist") or []):
+            if not isinstance(it, dict):
+                continue
+            if first in str(it.get("ARTIST") or ""):
+                aid = str(it.get("ARTISTID") or "").strip()
+                break
+    if aid:
+        _KW_ARTIST_ID_CACHE[singer] = aid
+    return aid
+
+
+def _kw_artist_songs(aid, max_pages=5):
+    """某歌手的歌单 -> [(歌名, rid, 时长秒)]。按 artistid 翻页取（每页 30 首，最多 5 页 150 首）；结果缓存。"""
+    aid = str(aid or "").strip()
+    if not aid:
+        return []
+    if aid in _KW_ARTIST_SONGS_CACHE:
+        return _KW_ARTIST_SONGS_CACHE[aid]
+    out = []
+    for pg in range(1, int(max_pages) + 1):
+        try:
+            r = requests.get(_KW_ARTIST_MUSIC_URL % (aid, pg), headers=_KW_UA, timeout=12)
+            d = r.json() or {}
+        except Exception:
+            break
+        lst = ((d.get("data") or {}).get("list") or [])
+        if not lst:
+            break
+        for s in lst:
+            if not isinstance(s, dict):
+                continue
+            nm = str(s.get("name") or "").strip()
+            rid = str(s.get("rid") or "").strip()
+            try:
+                dur = int(s.get("duration") or 0)
+            except Exception:
+                dur = 0
+            if nm and rid:
+                out.append((nm, rid, dur))
+        if len(lst) < 30:
+            break
+    _KW_ARTIST_SONGS_CACHE[aid] = out
+    return out
+
+
+def _kw_artist_song_rid(name, singer):
+    """歌手页里找原版 -> rid。歌名去括号标点后精确对上、无版本词、时长 >=60 秒的第一条；
+    找不到返回 ""。"""
+    target_clean = _kw_clean_name(name)
+    if not target_clean:
+        return ""
+    aid = _kw_artist_id(singer)
+    if not aid:
+        return ""
+    tgt_low = str(name or "").lower()
+    for sname, rid, dur in _kw_artist_songs(aid):
+        if _kw_clean_name(sname) != target_clean:
+            continue
+        if dur and dur < 60:
+            continue
+        low = str(sname or "").lower()
+        bad = False
+        for w in _KW_BAD_VERSION:
+            if w in low and w not in tgt_low:
+                bad = True
+                break
+        if bad:
+            continue
+        return rid
     return ""
+
+
+def _kw_resolve_all(rid):
+    """酷我取链多档次 -> (档次名, 直链 URL)，两档都拿不到返回 ("", "")。
+    照酷我源 playerContent 的写法：高品质320K 320/mp3 → 标准128K 128/mp3，
+    逐档试（每档 code==200 且有 url 即取到），第一档取到即停。无损 FLAC 已略过。
+    注意：mobi.s 在本机服务器上回 code 407（疑似要签名或拦机房 IP），未在本机验通直链；须老楚手机上验。"""
+    rid = str(rid or "").strip()
+    if not rid:
+        return "", ""
+    for qname, bitrate, fmt in _KW_QUALITIES:
+        try:
+            url = _KW_RESOLVE_TMPL % (rid, int(bitrate), fmt)
+            r = requests.get(url, headers=_KW_PLAY_UA, timeout=12)
+            d = r.json() or {}
+        except Exception:
+            continue
+        if d.get("code") == 200:
+            u = str((d.get("data") or {}).get("url") or "")
+            if u:
+                return qname, u
+    return "", ""
+
+
+def _kw_resolve_url(rid):
+    """酷我取链（单档调用）-> 直链 URL，拿不到返回 ''。走 _kw_resolve_all 取第一条（最高档），
+    逐档回落；只想要某固定档时直接调 _kw_resolve_all 再按档名挑。"""
+    qname, url = _kw_resolve_all(rid)
+    return url
 
 
 _KG_SINGER_SONG_URL = ("http://mobilecdnbj.kugou.com/api/v3/singer/song?"
@@ -989,7 +1172,7 @@ class BiliSpider(_BaseSpider):
         return sub(clean, '', src)
 
 
-# ===================== 搭配层：QQ 音乐索引 + 哔哩播放 v2 =====================
+# ===================== 搭配层：QQ 音乐索引 + 酷我播放 v24（哔哩兜底） =====================
 # 首页/分类/详情/搜索走 QQ 音乐；点歌只在哔哩搜“歌名 歌手”，挑最像的一条取直链。
 # 歌曲 vod_id 形如“歌名||歌手||时长秒||封面||songmid/hash”（5 段；QQ 歌第 5 段是 songmid，酷狗歌是 hash，无时为空）；歌手 vod_id 形如“singer||mid||歌手名”，点开详情出他的歌。
 # 播放串形如“播放$bili:歌名||歌手||songmid/hash||时长秒”，单首歌多版本是“标题$bili_aid:aid||歌名||歌手||songmid/hash||时长秒”。播的时候按第 3 段区分走 QQ 还是酷狗取词（32 位十六进制是酷狗 hash，须带时长），写进 playerContent 的 lrc/lyric/lyrics。
@@ -1018,7 +1201,7 @@ def _norm_title(s):
 
 
 class Spider(_BaseSpider):
-    """QQ 音乐索引 + 哔哩播放。"""
+    """QQ 音乐索引 + 酷我播放（哔哩兜底）。"""
 
     def __init__(self):
         self._bili = BiliSpider()
@@ -1159,7 +1342,8 @@ class Spider(_BaseSpider):
         return {"list": [vod]}
 
     def _singer_detail(self, raw):
-        """歌手详情：搜歌手名、过滤出他的歌，做成播放列表（每首都是哔哩播放串）。"""
+        """歌手详情：搜歌手名、过滤出他的歌，做成播放列表（每首都是 bili: 播放串；
+        前缀是路由标记，v24 实际先走酷我播）。"""
         parts = raw.split("||")
         name = parts[2].strip() if len(parts) > 2 else ""
         mid = parts[1].strip() if len(parts) > 1 else ""
@@ -1208,8 +1392,9 @@ class Spider(_BaseSpider):
         return {"list": [vod]}
 
     def _special_detail(self, raw):
-        """酷狗歌单详情：取歌单里的歌（最多 300 首），做成播放列表（每首都是哔哩播放串）。
-        vod_id 4 段：kgspecial||{specialid}||{歌单名}||{封面}，封面直接当歌单封面与歌的封面。"""
+        """酷狗歌单详情：取歌单里的歌（最多 300 首），做成播放列表（每首都是 bili: 播放串；
+        前缀是路由标记，v24 实际先走酷我播）。vod_id 4 段：kgspecial||{specialid}||{歌单名}||{封面}，
+        封面直接当歌单封面与歌的封面。"""
         parts = raw.split("||")
         try:
             specialid = int(parts[1])
@@ -1297,7 +1482,7 @@ class Spider(_BaseSpider):
             pagecount = page + 1 if vods else page
         return {"list": vods, "page": page, "pagecount": pagecount, "limit": 90, "total": total}
 
-    # ---- 哔哩播放 ----
+    # ---- 播放：酷我主路 + 哔哩兜底 ----
     def playerContent(self, flag, id, vipFlags=None):
         # 播放地址包 mp3:// 前缀：壳子的 NonVideoRouter 会把它送进黑胶音乐播放器后台播，
         # 整单（详情页选集列表）自动连播，不用一首一首返回再点。
@@ -1413,13 +1598,21 @@ class Spider(_BaseSpider):
         return ""
 
     def _play_bili_aid(self, payload, flag, vipFlags):
-        """播指定的哔哩视频：payload 是 'aid'、'aid||歌名||歌手' 或 'aid||歌名||歌手||songmid'。先走哔哩取该视频的直链，
-        取不到且有歌名时兜底走酷我 128k。cid 只在用户真点这一条时才取，不提前取全部。
+        """播指定的哔哩视频：payload 是 'aid'、'aid||歌名||歌手' 或 'aid||歌名||歌手||songmid'。
+        v24 主路翻转：先走酷我（多档次取链），酷我搜不到或三档都取不到链时才回落哔哩取该视频的直链。
+        cid 只在用户真点这一条时才取，不提前取全部。
         songmid 不在这里用（歌词由 playerContent 并行取），只取前三段。"""
         parts = str(payload or "").split("||")
         aid = parts[0].strip() if len(parts) > 0 else ""
         name = parts[1].strip() if len(parts) > 1 else ""
         singer = parts[2].strip() if len(parts) > 2 else ""
+        if not aid and not name:
+            return {}
+        # 主路：酷我先行
+        if name:
+            res = self._play_kuwo(name, singer)
+            if res.get("url"):
+                return res
         if not aid:
             return {}
         cid = self._bili_cid(aid)
@@ -1430,13 +1623,12 @@ class Spider(_BaseSpider):
                 res = {}
             if res.get("url"):
                 return self._norm_header(res)
-        # 哔哩这条取不到链，有歌名就兜底走酷我
-        if name:
-            return self._play_kuwo(name, singer)
         return {}
 
     def _play_bili(self, payload, flag, vipFlags):
-        """payload: '歌名||歌手' 或 '歌名||歌手||songmid'。只走哔哩：搜“歌名 歌手”，按标题 + 歌手 + 时长挑最像的一条取直链。
+        """payload: '歌名||歌手' 或 '歌名||歌手||songmid'。
+        v24 主路翻转：先走酷我（多档次取链），酷我搜不到或三档都取不到链时才回落哔哩：
+        搜“歌名 歌手”，按标题 + 歌手 + 时长挑最像的一条取直链（前 3 条逐个试）。
         songmid 不在这里用（歌词由 playerContent 并行取），只取前两段。"""
         parts = str(payload or "").split("||")
         name = parts[0].strip() if len(parts) > 0 else ""
@@ -1444,6 +1636,11 @@ class Spider(_BaseSpider):
         kw = (name + " " + singer).strip()
         if not kw:
             return {}
+        # 主路：酷我先行
+        res = self._play_kuwo(name, singer)
+        if res.get("url"):
+            return res
+        # 兜底：哔哩三条逐个试
         try:
             sres = self._bili.searchContent(kw, False, "1")
             videos = (sres or {}).get("list") or []
@@ -1463,20 +1660,27 @@ class Spider(_BaseSpider):
                 res = {}
             if res.get("url"):
                 return self._norm_header(res)
-        # 哔哩三条都取不到链，兜底走酷我 128k
-        return self._play_kuwo(name, singer)
+        return {}
 
     def _play_kuwo(self, name, singer):
-        """酷我兜底：搜“歌名 歌手”挑最像的一条，取 128k 直链。拿不到返回 {}。"""
+        """酷我播放主路（v24）：先走歌手页（歌手名 -> artistid -> 歌单里按歌名精确找原版），
+        找不到再走通用搜歌；搜到 rid 后按 320K → 128K 逐档取链，第一档取到即停（无损已略过）；
+        搜不到或三档都拿不到返回 {}。返回单条 url 形态（不改 _to_audio）。"""
+        rid = ""
         try:
-            results = _kw_search(name, singer)
+            rid = _kw_artist_song_rid(name, singer)
         except Exception:
-            return {}
-        rid = _kw_pick_best(results, name, singer)
+            rid = ""
+        if not rid:
+            try:
+                results = _kw_search(name, singer)
+            except Exception:
+                results = []
+            rid = _kw_pick_best(results, name, singer)
         if not rid:
             return {}
         try:
-            url = _kw_resolve_url(rid)
+            qname, url = _kw_resolve_all(rid)
         except Exception:
             return {}
         if not url:
