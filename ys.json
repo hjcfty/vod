@@ -95,6 +95,12 @@
             "api": "./py/天扬哔哩.py"
         },
         {
+            "key": "tymv",
+            "name": "🧡天扬MV加强版🧡[mv]",
+            "type": 3,
+            "api": "./py/tymv.py"
+        },
+        {
             "key": "xbw",
             "name": "天扬街机[游戏]",
             "type": 3,
