@@ -4,8 +4,9 @@
 # 韩剧 TV（HanjuTV 6.9，com.babycloud.hanju）官方 App 的站源。
 # API 域名 https://hxqapi.hiyun.tv；鉴权为设备 JSON 的 AES-CBC 签名（sign/uk/said），
 # 部分回包 data 字段 AES 加密；播放经 rslvV4 + AES 解密取 m3u8 直链，
-# 再按 Java 原版包进壳子本地代理（?do=hxq&type=hls&url=Base64）才播得动，
-# 直链在手机壳子播放器走不通；取不到代理基址时回直接地址。
+# 再包进自有 py 本地代理（?do=py&type=hls&siteKey=&url=编码）才播得动：
+# localProxy 拉 m3u8 给分片补签名查询串（Java Hxq.U 同款）；不能用 Java 的
+# do=hxq，那是 jar 蜘蛛处理器，py 单独装没人处理。取不到基址回直接地址。
 # 5 分类：排行榜/韩剧/综艺/电影/明星；筛选：榜单 rid、类型（仅全部）、排序、年份、明星模式。
 # 详见 ~/workspace/lx_build/xiaosa_hanquan/NOTE.md。
 import base64
@@ -1306,13 +1307,80 @@ class Spider(Spider):
         return u.strip()
 
     def _proxy_hls(self, url):
-        """Java Hxq.P(url, "hls")：基址 + ?do=hxq&type=hls&url=Base64+URL编码；
-        基址含 ? 时分隔符用 &；取不到基址回空串。"""
+        """包进自有 py 本地代理：基址 + ?do=py&type=hls&siteKey=&url=URL编码。
+        不能用 Java 的 do=hxq：那是潇洒 jar 蜘蛛的处理器，py 源单独装时
+        壳子里没人处理 do=hxq，播放器拉代理地址直接失败。改走 do=py
+        路由回本源 localProxy 自己改写 m3u8（同 sanji91 封面代理定式）。
+        取不到基址回空串，playerContent 回直接地址。"""
         base = self._proxy_base()
         if not base:
             return ""
         sep = "&" if "?" in base else "?"
-        return base + sep + "do=hxq&type=hls&url=" + _b64_urlencode(url or "")
+        out = base + sep + "do=py&type=hls"
+        site_key = getattr(self, "siteKey", "") or ""
+        if site_key:
+            out += "&siteKey=" + urllib.parse.quote(str(site_key), safe="")
+        return out + "&url=" + urllib.parse.quote(url or "", safe="")
+
+    def _rewrite_hls(self, url):
+        """拉 m3u8 并改写：分片/key 相对地址补全为绝对地址，并把 m3u8
+        自身的签名查询串（pid/utk/uk/spl/t/sign/ip）补到分片上——Java
+        Hxq.U() 就是这么干的，CDN 按签名+IP 验分片，裸分片在手机上
+        拉不到。嵌套 m3u8 行再包一层自有代理。"""
+        req = urllib.request.Request(
+            url, headers={"User-Agent": _HX_PLAY_UA, "Accept": "*/*"})
+        with urllib.request.urlopen(req, timeout=_HX_TIMEOUT) as r:
+            text = r.read().decode("utf-8", "replace")
+        if "#EXTM3U" not in text:
+            raise Exception("not m3u8")
+        query = urllib.parse.urlparse(url).query
+        out = []
+        for line in text.splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            if s.startswith("#"):
+                m = re.search(r'URI="([^"]+)"', s)
+                if m:
+                    uri = urllib.parse.urljoin(url, m.group(1))
+                    if query and "?" not in uri:
+                        uri = uri + "?" + query
+                    s = s[:m.start(1)] + uri + s[m.end(1):]
+                out.append(s)
+            else:
+                seg = urllib.parse.urljoin(url, s)
+                # 分片路径也含 /m3u8/，不能用 _is_m3u8 判嵌套，只认 .m3u8 结尾
+                if urllib.parse.urlparse(seg).path.lower().endswith(".m3u8"):
+                    proxied = self._proxy_hls(seg)
+                    out.append(proxied or seg)
+                else:
+                    if query and "?" not in seg:
+                        seg = seg + "?" + query
+                    out.append(seg)
+        return "\n".join(out) + "\n"
+
+    def localProxy(self, param):
+        try:
+            params = json.loads(param) if isinstance(param, str) else (param or {})
+        except Exception:
+            params = {}
+        err_ct = "text/plain; charset=utf-8"
+        if str(params.get("type") or "") != "hls":
+            return [400, err_ct, "missing type=hls"]
+        url = str(params.get("url") or "")
+        if not url.startswith("http"):
+            # 兼容旧 Base64 包法
+            try:
+                url = base64.b64decode(url).decode("utf-8")
+            except Exception:
+                url = ""
+        if not url.startswith("http"):
+            return [400, err_ct, "missing url"]
+        try:
+            body = self._rewrite_hls(url)
+        except Exception as e:
+            return [502, err_ct, "韩圈 m3u8 改写失败：" + str(e)]
+        return [200, "application/vnd.apple.mpegurl", body]
 
     def playerContent(self, flag, id, vipFlags):
         pid = (id or "").strip()
