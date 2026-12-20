@@ -464,16 +464,6 @@
             "ext": "https://sps.yy-gp.com/hfy9b/i.html"
         },
         {
-            "key": "push_agent",
-            "name": "🧡天扬推送🧡",
-            "type": 3,
-            "api": "csp_Push",
-            "searchable": 0,
-            "changeable": 0,
-            "hide": 1,
-            "timeout": 60
-        },
-        {
             "key": "Xue",
             "name": "天扬音乐APP[音乐]",
             "type": 3,
@@ -502,22 +492,6 @@
                 "ratio": 1
             },
             "filterable": 1
-        },
-        {
-            "key": "智教",
-            "name": "📚智教[知识]",
-            "type": 3,
-            "jar": "https://gh-proxy.org/https://raw.githubusercontent.com/hjcfty/vod/refs/heads/main/jar/cfty.jar;md5;a38c19061660ad2d61614fb38ce6e3c9",
-            "api": "csp_ZhiJiao",
-            "searchable": 0,
-            "quickSearch": 0,
-            "filterable": 1,
-            "changeable": 0,
-            "style": {
-                "type": "rect",
-                "ratio": 1.5
-            },
-            "timeout": 60
         },
         {
             "key": "Market",
@@ -619,7 +593,7 @@
             "filterable": 1
         },
         {
-            "key": "push_cfty",
+            "key": "tscfty",
             "name": "天扬推送2",
             "type": 3,
             "hide": 1,
@@ -628,6 +602,16 @@
             "searchable": 0,
             "changeable": 0,
             "indexs": 0,
+            "timeout": 60
+        },
+        {
+            "key": "push_agent",
+            "name": "🧡天扬推送🧡",
+            "type": 3,
+            "api": "csp_Push",
+            "searchable": 0,
+            "changeable": 0,
+            "hide": 1,
             "timeout": 60
         }
     ]
