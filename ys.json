@@ -4,26 +4,6 @@
     "logo": "https://img1.tucang.cc/api/image/show/e1e010e963362a803772e929d601d9a4",
     "lives":[
         {
-            "name": "📡咪咕直播",
-            "type": 0,
-            "url": "http://8.136.45.254:3000/"
-        },
-        {
-            "name": "📡咪咕直播2",
-            "type": 0,
-            "url": "http://59.110.42.158:3000/"
-        },
-        {
-            "name": "📡咪咕直播3",
-            "type": 0,
-            "url": "http://8.136.45.254:3000/"
-        },
-        {
-            "name": "📡央央视频",
-            "type": 0,
-            "url": "http://220.179.180.205:4000"
-        },
-        {
             "name": "📡虎牙",
             "type": 0,
             "url": "https://sub.ottiptv.cc/huyayqk.m3u",
@@ -54,6 +34,12 @@
             "name": "🧡天扬秒播🧡[影视]",
             "type": 3,
             "api": "./py/华谊.py"
+        },
+        {
+            "key": "dyx",
+            "name": "🧡电影侠🧡[影视]",
+            "type": 3,
+            "api": "./py/电影侠.py"
         },
         {
             "key": "pyrb",
