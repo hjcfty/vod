@@ -1,5 +1,5 @@
 {
-    "spider": "./jar/cfty.jar;md5;a38c19061660ad2d61614fb38ce6e3c9",
+    "spider": "./jar/cfty.jar;md5;12fcd664c7820d3996911701a4dd3d8f",
     "notice": "天扬VOD",
     "logo": "https://img1.tucang.cc/api/image/show/e1e010e963362a803772e929d601d9a4",
     "lives":[],
@@ -79,8 +79,8 @@
             "filterable": 1
         },
         {
-            "key": "push_agent",
-            "name": "天扬推送",
+            "key": "tscfty",
+            "name": "天扬独播",
             "type": 3,
             "hide": 1,
             "api": "csp_TyPush",
