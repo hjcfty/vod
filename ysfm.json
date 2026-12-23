@@ -1,5 +1,5 @@
 {
-    "spider": "./jar/cfty.jar;md5;b4c044561771cc7c9a3403ca683ec69e",
+    "spider": "./jar/cfty.jar;md5;ee9196c6cc8cce3907f70c04eacf92de",
     "notice": "天扬VOD",
     "logo": "https://img1.tucang.cc/api/image/show/e1e010e963362a803772e929d601d9a4",
     "lives":[],
@@ -19,6 +19,14 @@
             }
         },
         {
+            "key": "webhome",
+            "name": "WebHome[导航]",
+            "type": 3,
+            "api": "csp_Nostr",
+            "searchable": 0,
+            "changeable": 0
+        },
+        {
             "key": "酷歌单2",
             "name": "🎵酷我歌单[音乐]",
             "type": 3,
@@ -33,16 +41,8 @@
             "filterable": 1
         },
         {
-            "key": "webhome",
-            "name": "WebHome[导航]",
-            "type": 3,
-            "api": "csp_Nostr",
-            "searchable": 0,
-            "changeable": 0
-        },
-        {
             "key": "综合设置",
-            "name": "设置[配置]",
+            "name": "天扬设置[配置]",
             "type": 3,
             "api": "csp_PanSettings",
             "searchable": 0,
@@ -55,7 +55,7 @@
         },
         {
             "key": "ResMgr",
-            "name": "网页源阅读[网页]",
+            "name": "网页源[网页]",
             "type": 3,
             "api": "csp_ResMgr",
             "searchable": 0,
@@ -70,7 +70,7 @@
         },
         {
             "key": "呦呦DJ",
-            "name": "🎤呦呦[音乐]",
+            "name": "呦呦DJ[音乐]",
             "type": 3,
             "api": "csp_Djuu",
             "style": {
