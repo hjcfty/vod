@@ -292,7 +292,8 @@ class Spider(_BaseSpider):
             invalid = True
         # 照截图：标题不带盘名前缀，备注只写盘名（失效标失效）
         remarks = '资源已失效' if invalid else _LABEL[key]
-        card = {'vod_id': vod_id, 'vod_name': title,
+        # 卡片直达 push://：三壳详情层 checkId 切 push_agent 交 vox
+        card = {'vod_id': 'push://' + vod_id, 'vod_name': title,
                 'vod_pic': _DEAD_PIC if invalid else _PIC[key],
                 'vod_remarks': remarks}
         card.update(_STYLE)
