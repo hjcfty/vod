@@ -1,481 +1,582 @@
-# coding=utf-8
-# !/usr/bin/python
+# 短剧小猫 — TVBox Python 源（csp_DuanJuAiQiMiaoGuard 同后端潇洒 jar ShortQimao 七猫深挖转 py）
+# 默认竖版封面 land:0 ratio:0.75；分类照服务端 tag_items 全收（196 个，去壳子自带「推荐」tag0），
+#   前置「真人剧」「漫剧」两类（真人第一位）。
+# 后端 qmplaylet：域名表 https://neptune.qmplaylet.com/playlet-domain-android.json
+#   bc=api-store（分类/搜索） ks=api-read（详情），init 拉表刷新，类属性兜底默认值。
+# 签名照 jar：参数 TreeMap 拼 k=v + 盐 d3dGiJc651gSQ8w1 -> MD5 作 sign 参数；
+#   qm-params = 设备 JSON base64 后逐字换表（+/->PX，数字/大小写各一张表）；
+#   头 sign = MD5(固定串含 qm-params + 盐)。设备指纹照 jar 静态值。
+# 接口（2026-12-24 沙箱 live 验通）：
+#   home     GET {bc}/api/v1/playlet/index?tag_id=0&playlet_privacy=1&operation=1
+#            data.tag_items[] 分类 196 + data.tag_categories[] 背景/情节/角色/风格分组
+#            + data.list[] 推荐 30-54 条（池子轮换）
+#   category GET {bc}/api/v1/playlet/index?tag_id=&next_id=页码&playlet_privacy=1
+#            data.list[] 每页约 2-20 条（小分类个位数），data.next_id 空=到底
+#   detail   GET {ks}/player/api/v1/playlet/info?playlet_id=
+#            data.play_list[] sort/video_url 直链 m3u8 整包选集
+#   search   GET {bc}/api/v1/playlet/search?wd=&page=  data.list[] + meta.total_pages
+#   player   直链 parse:0 + header JSON 字符串（UA/Referer 照 jar）
+# 真人/漫剧区分（2026-12-24 live 审计）：
+#   index/search 列表项没有可用区分字段（列表 ai_tag 恒 0，额外参数 ai_tag/playlet_type/
+#   show_type/type/sort/order/read_preference 服务端全忽略，tag_id 逗号多值退回推荐池，
+#   无 category/filter 接口）；只有详情 data.ai_tag 真区分：1=AI/漫剧、3=真人
+#   （推荐池 30 部抽查 28 部 ai=3、2 部 ai=1；都市页1 13 部全 ai=3；
+#    科幻页1 前 6 部 5 部 ai=1、末世 4/6 ai=1，漫剧集中在这两类）。
+#   个别动态漫 ai_tag=3（如冰箱为媒动态漫版），再用标题/tags 漫剧标记兜底排除/归漫。
+#   故真人剧/漫剧分类走候选池 + 详情 ai_tag 并行核验（结果类缓存复用），不拿列表字段冒充。
+# 筛选逐分类对齐（2026-12-24 live 审计前 36 个主分类各前 3 页去重池）：
+#   服务端只有单 tag 查询、无筛选参数；池内每部带主标签 tags，筛选=池内主标签共现过滤，
+#   只给共现 >=2 部且至少 2 个值的 16 个分类挂「类型」筛选（见 _TAG_FILTERS），
+#   悬疑/末世/轻松等单标签池、女性成长/马甲等小池、未审计的其余分类一律不给假筛选。
+#   is_over 审计池内恒 1（全完结），不设状态筛选。真人剧筛选=背景 11 类（逐类抽查均有
+#   ai=3 真人，科幻/末世较少故候选多拉页）。漫剧 2D/3D 形式在详情/列表字段里无可靠区分
+#   （搜索 sub_title 随查询词变、详情 tags 是题材），不给形式假筛选，漫剧类不挂筛选。
+# Python 3.8 兼容，只用标准库 urllib。双壳：继承 base.spider、no-init 类属性兜底、
+#   localProxy 合法四元素、header JSON 字符串、直链 parse:0。
 
-"""
-
-"""
-
-from Crypto.Util.Padding import unpad
-from Crypto.Util.Padding import pad
-from urllib.parse import unquote
-from Crypto.Cipher import ARC4
-from urllib.parse import quote
-from base.spider import Spider
-from Crypto.Cipher import AES
-from datetime import datetime
-from bs4 import BeautifulSoup
-from base64 import b64decode
-import urllib.request
-import urllib.parse
-import datetime
-import binascii
-import requests
-import hashlib
 import base64
+import hashlib
 import json
-import time
-import sys
 import re
-import os
+import threading
+import time
+import urllib.parse
+import urllib.request
 
-sys.path.append('..')
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider(object):
+        def getProxyUrl(self):
+            return ""
 
-xurl = "https://api-store.qmplaylet.com"
-xurl1 = "https://api-read.qmplaylet.com"
-keys = "d3dGiJc651gSQ8w1"
-
-data = {
-    "static_score": "0.8",
-    "uuid": "00000000-7fc7-08dc-0000-000000000000",
-    "device-id": "20250220125449b9b8cac84c2dd3d035c9052a2572f7dd0122edde3cc42a70",
-    "mac": "",
-    "sourceuid": "aa7de295aad621a6",
-    "refresh-type": "0",
-    "model": "22021211RC",
-    "wlb-imei": "",
-    "client-id": "aa7de295aad621a6",
-    "brand": "Redmi",
-    "oaid": "",
-    "oaid-no-cache": "",
-    "sys-ver": "12",
-    "trusted-id": "",
-    "phone-level": "H",
-    "imei": "",
-    "wlb-uid": "aa7de295aad621a6",
-    "session-id": str(int(time.time() * 1000)),
+_SALT = "d3dGiJc651gSQ8w1"
+_TAG_RE = re.compile(r"<[^>]+>")
+_STYLE = {"type": "rect", "ratio": 0.75}
+_MANJU_MARK = ("漫剧", "动态漫", "动画漫", "AI仿真人", "仿真人剧")
+# 真人剧「背景」筛选：服务端 tag_categories 背景组 11 类（逐类抽查均有真人）
+_BG_FILTERS = [
+    ("1273", "都市情感"), ("571", "都市"), ("1272", "古装"), ("570", "奇幻"),
+    ("590", "乡村"), ("1286", "玄幻仙侠"), ("572", "年代"), ("573", "民国"),
+    ("556", "末世"), ("371", "武侠"), ("594", "科幻"),
+]
+# 逐分类共现筛选（审计前 36 主分类前 3 页池，主标签共现 >=2 部才收，见头注）
+_TAG_FILTERS = {
+    "1300": ["悬疑", "奇幻"],
+    "1273": ["婚姻", "闪婚", "追妻火葬场", "先婚后爱", "搞笑"],
+    "718": ["悬疑", "闪婚", "追妻火葬场"],
+    "1272": ["权谋", "家庭", "武侠", "王妃", "宫斗", "世子", "公主", "美食"],
+    "670": ["都市", "奇幻", "马甲"],
+    "571": ["悬疑", "奇幻", "轻松", "美食"],
+    "1290": ["都市", "乡村", "家庭", "轻松", "致富"],
+    "787": ["轻松", "都市", "末世"],
+    "671": ["轻松", "奇幻", "魔尊"],
+    "156": ["悬疑", "嫡女"],
+    "719": ["婚姻", "青梅竹马", "家庭", "追妻火葬场"],
+    "909": ["闪婚", "家庭", "乡村", "都市", "轻松", "婚姻"],
+    "1251": ["婚姻", "家庭"],
+    "573": ["悬疑", "青梅竹马"],
+    "1287": ["悬疑", "奇幻", "乡村", "都市"],
+    "799": ["都市", "轻松", "王爷"],
 }
+# 真人剧无筛选时翻页候选主分类（都市/古装/家庭/婚姻，池大且真人占比高）
+_REAL_MAIN_TAGS = ["571", "1272", "670", "718"]
 
-json_str = json.dumps(data, separators=(',', ':'))
-encoded = base64.b64encode(json_str.encode()).decode()
 
-char_map = {
-    '+': 'P', '/': 'X', '0': 'M', '1': 'U', '2': 'l', '3': 'E', '4': 'r',
-    '5': 'Y', '6': 'W', '7': 'b', '8': 'd', '9': 'J', 'A': '9', 'B': 's',
-    'C': 'a', 'D': 'I', 'E': '0', 'F': 'o', 'G': 'y', 'H': '_', 'I': 'H',
-    'J': 'G', 'K': 'i', 'L': 't', 'M': 'g', 'N': 'N', 'O': 'A', 'P': '8',
-    'Q': 'F', 'R': 'k', 'S': '3', 'T': 'h', 'U': 'f', 'V': 'R', 'W': 'q',
-    'X': 'C', 'Y': '4', 'Z': 'p', 'a': 'm', 'b': 'B', 'c': 'O', 'd': 'u',
-    'e': 'c', 'f': '6', 'g': 'K', 'h': 'x', 'i': '5', 'j': 'T', 'k': '-',
-    'l': '2', 'm': 'z', 'n': 'S', 'o': 'Z', 'p': '1', 'q': 'V', 'r': 'v',
-    's': 'j', 't': 'Q', 'u': '7', 'v': 'D', 'w': 'w', 'x': 'n', 'y': 'L',
-    'z': 'e'
-}
+def _md5(s):
+    return hashlib.md5(s.encode("utf-8")).hexdigest()
 
-qm_params = ''
-for c in encoded:
-    qm_params += char_map.get(c, c)
 
-params_str = (
-    "AUTHORIZATION=" +
-    "app-version=10001" +
-    "application-id=com.duoduo.read" +
-    "channel=unknown" +
-    "is-white=" +
-    "net-env=5" +
-    "platform=android" +
-    f"qm-params={qm_params}" +
-    f"reg={keys}"
-)
+def _qm_params():
+    m = {
+        "static_score": "0.8",
+        "uuid": "00000000-6f7c-e347-0000-000000000000",
+        "device-id": "202504012213236fa2ed536aed584e0cc8a6a09fe2f2d4016cdc5bc74f2d5f",
+        "mac": "",
+        "sourceuid": "9494817a02a93435",
+        "refresh-type": "0",
+        "model": "M2012K10C",
+        "wlb-imei": "",
+        "AUTHORIZATION": "6bcc46919d10d06a",
+        "brand": "Redmi",
+        "oaid": "",
+        "oaid-no-cache": "",
+        "sys-ver": "11",
+        "trusted-id": "",
+        "phone-level": "H",
+        "imei": "",
+        "wlb-uid": "6bcc46919d10d06a",
+        "session-id": str(int(time.time() * 1000)),
+    }
+    b = base64.b64encode(json.dumps(m, separators=(",", ":")).encode("utf-8")).decode("ascii")
+    out = []
+    for ch in b:
+        if ch == "+":
+            out.append("P")
+        elif ch == "/":
+            out.append("X")
+        elif "0" <= ch <= "9":
+            out.append("MUlErYWbdJ"[ord(ch) - 48])
+        elif "A" <= ch <= "Z":
+            out.append("9saI0oy_HGitgNA8Fk3hfRqC4p"[ord(ch) - 65])
+        elif "a" <= ch <= "z":
+            out.append("mBOuc6Kx5T-2zSZ1VvjQ7DwnLe"[ord(ch) - 97])
+        else:
+            out.append(ch)
+    return "".join(out)
 
-signs = hashlib.md5(params_str.encode()).hexdigest()
 
-headerx = {
-    'net-env': '5',
-    'reg': '',
-    'channel': 'unknown',
-    'is-white': '',
-    'platform': 'android',
-    'application-id': 'com.duoduo.read',
-    'authorization': '',
-    'app-version': '10001',
-    'user-agent': 'webviewversion/0',
-    'qm-params': qm_params,
-    'sign': signs
-}
+def _is_manju_mark(title, tags):
+    text = (title or "") + " " + (tags or "")
+    for mark in _MANJU_MARK:
+        if mark in text:
+            return True
+    return False
 
-headers = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.87 Safari/537.36'
-}
 
-class Spider(Spider):
-    def __init__(self):
-        self.xurl = xurl
-        self.xurl1 = xurl1
-        self.keys = keys
-        self.headerx = headerx
-        self.headers = headers
+class Spider(_BaseSpider):
+    # 类属性兜底：聚合搜索可能不调 init 直调 searchContent
+    store_host = "https://api-store.qmplaylet.com"
+    read_host = "https://api-read.qmplaylet.com"
+    _ai_cache = {}          # playlet_id -> ai_tag 字符串（详情核验结果跨页复用）
+    _ai_lock = threading.Lock()
+
+    def init(self, extend=""):
+        try:
+            if extend and isinstance(extend, str) and extend.strip().startswith("{"):
+                cfg = json.loads(extend)
+                if cfg.get("host"):
+                    self.store_host = str(cfg["host"]).rstrip("/")
+                if cfg.get("read_host"):
+                    self.read_host = str(cfg["read_host"]).rstrip("/")
+        except Exception:
+            pass
+        # 拉域名表刷新（失败保留默认，jar 同款）
+        try:
+            req = urllib.request.Request(
+                "https://neptune.qmplaylet.com/playlet-domain-android.json",
+                headers={"User-Agent": "okhttp/4.10.0"})
+            data = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8", "ignore"))
+            d = data.get("data") or {}
+            if d.get("bc"):
+                self.store_host = str(d["bc"]).rstrip("/")
+            if d.get("ks"):
+                self.read_host = str(d["ks"]).rstrip("/")
+        except Exception:
+            pass
 
     def getName(self):
-        return "首页"
+        return "短剧小猫"
 
-    def init(self, extend):
-        pass
+    # ---------- 网络 ----------
+    def _call(self, host, path, params, timeout=12, tries=2):
+        p = dict(params)
+        sb = "".join(k + "=" + str(p[k]) for k in sorted(p.keys())) + _SALT
+        p["sign"] = _md5(sb)
+        qp = _qm_params()
+        headers = {
+            "authorization": "",
+            "reg": "",
+            "is-white": "",
+            "user-agent": "webviewversion/0",
+            "net-env": "1",
+            "channel": "va-vivo_lf",
+            "platform": "android",
+            "application-id": "com.duoduo.read",
+            "app-version": "10001",
+            "qm-params": qp,
+            "no-permiss": "3",
+            "sign": _md5(
+                "AUTHORIZATION=app-version=10001application-id=com.duoduo.read"
+                "channel=va-vivo_lfis-white=net-env=1platform=androidqm-params=%sreg=" % qp + _SALT),
+        }
+        url = host + path + "?" + urllib.parse.urlencode(p)
+        last = None
+        for _ in range(max(1, tries)):
+            try:
+                req = urllib.request.Request(url, headers=headers)
+                raw = urllib.request.urlopen(req, timeout=timeout).read()
+                return json.loads(raw.decode("utf-8", "ignore"))
+            except Exception as e:
+                last = e
+        raise last
 
-    def isVideoFormat(self, url):
-        pass
-
-    def manualVideoCheck(self):
-        pass
-
-    def extract_middle_text(self, text, start_str, end_str, pl, start_index1: str = '', end_index2: str = ''):
-        if pl == 3:
-            plx = []
-            while True:
-                start_index = text.find(start_str)
-                if start_index == -1:
-                    break
-                end_index = text.find(end_str, start_index + len(start_str))
-                if end_index == -1:
-                    break
-                middle_text = text[start_index + len(start_str):end_index]
-                plx.append(middle_text)
-                text = text.replace(start_str + middle_text + end_str, '')
-            if len(plx) > 0:
-                purl = ''
-                for i in range(len(plx)):
-                    matches = re.findall(start_index1, plx[i])
-                    output = ""
-                    for match in matches:
-                        match3 = re.search(r'(?:^|[^0-9])(\d+)(?:[^0-9]|$)', match[1])
-                        if match3:
-                            number = match3.group(1)
-                        else:
-                            number = 0
-                        if 'http' not in match[0]:
-                            output += f"#{match[1]}${number}{self.xurl}{match[0]}"
-                        else:
-                            output += f"#{match[1]}${number}{match[0]}"
-                    output = output[1:]
-                    purl = purl + output + "$$$"
-                purl = purl[:-3]
-                return purl
-            else:
-                return ""
-        else:
-            start_index = text.find(start_str)
-            if start_index == -1:
-                return ""
-            end_index = text.find(end_str, start_index + len(start_str))
-            if end_index == -1:
-                return ""
-
-        if pl == 0:
-            middle_text = text[start_index + len(start_str):end_index]
-            return middle_text.replace("\\", "")
-
-        if pl == 1:
-            middle_text = text[start_index + len(start_str):end_index]
-            matches = re.findall(start_index1, middle_text)
-            if matches:
-                jg = ' '.join(matches)
-                return jg
-
-        if pl == 2:
-            middle_text = text[start_index + len(start_str):end_index]
-            matches = re.findall(start_index1, middle_text)
-            if matches:
-                new_list = [f'{item}' for item in matches]
-                jg = '$$$'.join(new_list)
-                return jg
-
-    def homeContent(self, filter):
-        result = {"class": [], "filters": {}}
-
-        sign_string = f"operation=1playlet_privacy=1tag_id=0{self.keys}"
-        sign = hashlib.md5(sign_string.encode('utf-8')).hexdigest()
-
-        url = f"{self.xurl}/api/v1/playlet/index?tag_id=0&playlet_privacy=1&operation=1&sign={sign}"
+    def _parallel(self, func, jobs, workers=10):
+        # 每任务独立连接（_call 内新建 Request），结果按 jobs 顺序回；失败位回 None
+        if not jobs:
+            return []
         try:
-            detail = requests.get(url=url, headers=self.headerx, timeout=10)
-            detail.encoding = "utf-8"
-            data = detail.json()
-        except Exception as e:
-            print(f"请求失败: {e}")
-            return result
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=min(workers, len(jobs))) as ex:
+                return list(ex.map(func, jobs))
+        except Exception:
+            return [func(j) for j in jobs]
 
-        if 'data' not in data or 'tag_categories' not in data['data']:
-            return result
-
-        cats = data['data']['tag_categories']
-
-        # ---- 筛选面板：层2细分题材 / 层3人物设定 / 层4情感（七猫自己的标签体系） ----
-        group_names = {2: '细分题材', 3: '人物设定', 4: '情感'}
-        filter_groups = []
-        for li in (2, 3, 4):
-            if li >= len(cats):
-                continue
-            js = cats[li].get('tags', [])
-            if not js:
-                continue
-            vals = [{"v": "", "n": "全部"}]
-            for vod in js:
-                name = vod.get('tag_name', '')
-                tid = vod.get('tag_id', '')
-                if name and str(tid) != '':
-                    vals.append({"v": str(tid), "n": name})
-            if len(vals) > 1:
-                filter_groups.append({"key": "tag%d" % li, "name": group_names.get(li, '标签%d' % li), "value": vals})
-
-        # ---- 分类：层0(推荐/新剧) + 层1(题材大类13个) ----
-        for duo in ('0', '1'):
-            if int(duo) >= len(cats):
-                continue
-            js = cats[int(duo)].get('tags', [])
-            for vod in js:
-                name = vod.get('tag_name', '')
-                if "推荐" in name:
-                    continue
-                tid = vod.get('tag_id', '')
-                if name and tid:
-                    cid = str(tid)
-                    result["class"].append({"type_id": cid, "type_name": name})
-                    result["filters"][cid] = filter_groups
-
-        return result
-
-    def homeVideoContent(self):
-        videos = []
-
-        sign_string = f"operation=1playlet_privacy=1tag_id=0{self.keys}"
-        sign = hashlib.md5(sign_string.encode('utf-8')).hexdigest()
-
-        url = f"{self.xurl}/api/v1/playlet/index?tag_id=0&playlet_privacy=1&operation=1&sign={sign}"
+    def _index_page(self, job):
+        tid, pg = job
         try:
-            detail = requests.get(url=url, headers=self.headerx, timeout=10)
-            detail.encoding = "utf-8"
-            data = detail.json()
-        except Exception as e:
-            print(f"请求失败: {e}")
-            return {'list': videos}
+            r = self._call(self.store_host, "/api/v1/playlet/index", {
+                "tag_id": str(tid), "next_id": str(pg), "playlet_privacy": "1",
+            }, timeout=10, tries=1)
+            return (r.get("data") or {}).get("list") or []
+        except Exception:
+            return []
 
-        if 'data' not in data or 'list' not in data['data']:
-            return {'list': videos}
+    def _search_page(self, job):
+        wd, pg = job
+        try:
+            r = self._call(self.store_host, "/api/v1/playlet/search", {
+                "extend": "", "page": str(pg), "wd": wd, "read_preference": "0",
+                "0": "6bcc46919d10d06a" + str(int(time.time() * 1000)),
+            }, timeout=10, tries=1)
+            return (r.get("data") or {}).get("list") or []
+        except Exception:
+            return []
 
-        data_list = data['data']['list']
-        for vod in data_list:
-            name = vod.get('title', '')
-            id = vod.get('playlet_id', '')
-            pic = vod.get('image_link', '')
-            remark = vod.get('hot_value', '')
+    def _ai_tag(self, vid):
+        with Spider._ai_lock:
+            if vid in Spider._ai_cache:
+                return Spider._ai_cache[vid]
+        ai = ""
+        try:
+            r = self._call(self.read_host, "/player/api/v1/playlet/info",
+                           {"playlet_id": vid}, timeout=8, tries=1)
+            ai = str((r.get("data") or {}).get("ai_tag") or "")
+        except Exception:
+            ai = ""
+        if ai:
+            with Spider._ai_lock:
+                if len(Spider._ai_cache) > 2000:
+                    Spider._ai_cache.clear()
+                Spider._ai_cache[vid] = ai
+        return ai
 
-            if name and id:
-                video = {
-                    "vod_id": id,
-                    "vod_name": name,
-                    "vod_pic": pic,
-                    "vod_remarks": remark
-                }
-                videos.append(video)
+    def _verify_form(self, items, want_manju, cap=40):
+        # items: 原始列表项；详情 ai_tag 核验后只留真人（ai=3 且无漫标记）
+        # 或漫剧（ai=1 或有漫标记）。核验失败（ai 空）不冒充，丢弃。
+        seen = set()
+        cand = []
+        for it in items or []:
+            if not isinstance(it, dict):
+                continue
+            vid = str(it.get("playlet_id") or it.get("id") or "")
+            if not vid or vid in seen:
+                continue
+            seen.add(vid)
+            cand.append(it)
+            if len(cand) >= cap:
+                break
 
-        return {'list': videos}
+        def check(it):
+            vid = str(it.get("playlet_id") or it.get("id") or "")
+            title = _TAG_RE.sub("", str(it.get("title") or ""))
+            tags = str(it.get("tags") or it.get("sub_title") or "")
+            mark = _is_manju_mark(title, tags)
+            if want_manju and mark:
+                return it
+            ai = self._ai_tag(vid)
+            if want_manju:
+                return it if ai == "1" else None
+            return it if (ai == "3" and not mark) else None
 
-    def categoryContent(self, cid, pg, filter, ext):
-        result = {}
-        videos = []
+        return [it for it in self._parallel(check, cand, workers=12) if it]
 
-        page = int(pg) if pg else 1
+    # ---------- 卡片 ----------
+    def _cards(self, items):
+        out = []
+        for it in items or []:
+            if not isinstance(it, dict):
+                continue
+            vid = str(it.get("playlet_id") or it.get("id") or "")
+            if not vid:
+                continue
+            title = _TAG_RE.sub("", str(it.get("title") or "")).strip()
+            pic = ""
+            for k in ("image_link", "image", "cover", "vertical_cover", "playlet_cover"):
+                if it.get(k):
+                    pic = str(it[k])
+                    break
+            remarks = str(it.get("total_episode_num") or it.get("total_num") or it.get("sub_title") or "")
+            if remarks.isdigit():
+                remarks = remarks + "集" + ("全" if str(it.get("is_over")) == "1" else "")
+            out.append({
+                "vod_id": vid,
+                "vod_name": title,
+                "vod_pic": pic,
+                "vod_remarks": remarks,
+                "land": 0,
+                "ratio": 0.75,
+                "style": dict(_STYLE),
+            })
+        return out
 
-        # ---- 解析筛选（兼容 dict / JSON 字符串两种壳端传参方式） ----
-        f = {}
-        for d in (filter, ext):
-            if isinstance(d, dict):
-                for k, v in d.items():
-                    if v is not None and str(v) not in ('', '0', 'None'):
-                        f[str(k)] = str(v)
-            elif isinstance(d, str) and d.strip().startswith('{'):
+    @staticmethod
+    def _ext(extend, filter_arg=None):
+        # 筛选值两种放法都认：extend dict / JSON 字符串，filter dict
+        for src in (extend, filter_arg):
+            if isinstance(src, dict) and src:
+                return src
+            if isinstance(src, str) and src.strip().startswith("{"):
                 try:
-                    dd = json.loads(d)
-                    for k, v in dd.items():
-                        if v is not None and str(v) not in ('', '0', 'None'):
-                            f[str(k)] = str(v)
+                    d = json.loads(src)
+                    if isinstance(d, dict) and d:
+                        return d
                 except Exception:
                     pass
+        return {}
 
-        # ---- 组合 tag_id：主分类 + 筛选标签（逗号多标签是七猫原生筛选） ----
-        tag_ids = [str(cid)]
-        for k in ('tag2', 'tag3', 'tag4'):
-            v = f.get(k, '')
-            if v and v not in tag_ids:
-                tag_ids.append(v)
-        tag_str = ','.join(tag_ids)
-
-        if page == 1:
-            sign_string = f"operation=1playlet_privacy=1tag_id={tag_str}{self.keys}"
-            sign = hashlib.md5(sign_string.encode('utf-8')).hexdigest()
-            url = f'{self.xurl}/api/v1/playlet/index?tag_id={tag_str}&playlet_privacy=1&operation=1&sign={sign}'
-        else:
-            sign_string = f"next_id={str(page)}operation=1playlet_privacy=1tag_id={tag_str}{self.keys}"
-            sign = hashlib.md5(sign_string.encode('utf-8')).hexdigest()
-            url = f'{self.xurl}/api/v1/playlet/index?tag_id={tag_str}&next_id={str(page)}&playlet_privacy=1&operation=1&sign={sign}'
-
+    # ---------- 六接口 ----------
+    def homeContent(self, filter=False):
+        classes = [
+            {"type_id": "real", "type_name": "真人剧", "land": 0, "ratio": 0.75, "style": dict(_STYLE)},
+            {"type_id": "manju", "type_name": "漫剧", "land": 0, "ratio": 0.75, "style": dict(_STYLE)},
+        ]
         try:
-            detail = requests.get(url=url, headers=self.headerx, timeout=10)
-            detail.encoding = "utf-8"
-            data = detail.json()
-        except Exception as e:
-            print(f"请求失败: {e}")
-            return {'list': videos, 'page': pg, 'pagecount': 1, 'limit': 90, 'total': 0}
-
-        if 'data' not in data or 'list' not in data['data']:
-            return {'list': videos, 'page': pg, 'pagecount': 1, 'limit': 90, 'total': 0}
-
-        data_list = data['data']['list']
-        for vod in data_list:
-            name = vod.get('title', '')
-            id = vod.get('playlet_id', '')
-            pic = vod.get('image_link', '')
-            remark = vod.get('hot_value', '')
-
-            if name and id:
-                video = {
-                    "vod_id": id,
-                    "vod_name": name,
-                    "vod_pic": pic,
-                    "vod_remarks": remark
-                }
-                videos.append(video)
-
-        result = {
-            'list': videos,
-            'page': pg,
-            'pagecount': 9999,
-            'limit': 90,
-            'total': 999999
+            r = self._call(self.store_host, "/api/v1/playlet/index",
+                           {"tag_id": "0", "playlet_privacy": "1", "operation": "1"})
+            d = r.get("data") or {}
+            for t in d.get("tag_items") or []:
+                tid = str(t.get("tag_id") or "")
+                name = str(t.get("tag_name") or "")
+                if not tid or tid == "0" or not name:
+                    continue
+                classes.append({
+                    "type_id": tid,
+                    "type_name": name,
+                    "land": 0,
+                    "ratio": 0.75,
+                    "style": dict(_STYLE),
+                })
+        except Exception:
+            pass
+        filters = {
+            "real": [{"key": "bg", "name": "背景", "value":
+                      [{"n": "全部", "v": ""}] + [{"n": n, "v": v} for v, n in _BG_FILTERS]}],
         }
-        return result
+        for tid, vals in _TAG_FILTERS.items():
+            filters[tid] = [{"key": "tag", "name": "类型", "value":
+                             [{"n": "全部", "v": ""}] + [{"n": v, "v": v} for v in vals]}]
+        return {"class": classes, "filters": filters}
+
+    def homeVideoContent(self):
+        try:
+            r = self._call(self.store_host, "/api/v1/playlet/index",
+                           {"tag_id": "0", "playlet_privacy": "1", "operation": "1"})
+            d = r.get("data") or {}
+            return {"list": self._cards(d.get("list"))}
+        except Exception:
+            return {"list": []}
+
+    def categoryContent(self, tid, pg, filter=False, extend=None):
+        try:
+            page = int(pg)
+        except Exception:
+            page = 1
+        if page < 1:
+            page = 1
+        tid = str(tid)
+        ext = self._ext(extend, filter)
+        if tid == "real":
+            return self._real_category(page, str(ext.get("bg") or ""))
+        if tid == "manju":
+            return self._manju_category(page)
+        tag_val = str(ext.get("tag") or "")
+        if tag_val and tid in _TAG_FILTERS:
+            return self._tag_filter_category(tid, page, tag_val)
+        try:
+            r = self._call(self.store_host, "/api/v1/playlet/index", {
+                "tag_id": tid,
+                "next_id": str(page),
+                "playlet_privacy": "0" if tid == "0" else "1",
+            })
+            d = r.get("data") or {}
+            cards = self._cards(d.get("list"))
+            has_next = bool(str(d.get("next_id") or "").strip())
+        except Exception:
+            cards, has_next = [], False
+        pagecount = page + 1 if (cards and has_next) else page
+        return {
+            "list": cards,
+            "page": page,
+            "pagecount": pagecount,
+            "limit": 20,
+            "total": pagecount * 20,
+        }
+
+    def _real_category(self, page, bg):
+        if bg:
+            # 背景筛选：该 tag 三页一窗（不重叠翻页），科幻/末世真人少靠多拉页凑
+            start = (page - 1) * 3 + 1
+            jobs = [(bg, start + i) for i in range(3)]
+            items = []
+            for lst in self._parallel(self._index_page, jobs, workers=3):
+                items.extend(lst or [])
+        elif page == 1:
+            try:
+                r = self._call(self.store_host, "/api/v1/playlet/index",
+                               {"tag_id": "0", "playlet_privacy": "1", "operation": "1"})
+                items = (r.get("data") or {}).get("list") or []
+            except Exception:
+                items = []
+        else:
+            jobs = [(t, page - 1) for t in _REAL_MAIN_TAGS]
+            items = []
+            for lst in self._parallel(self._index_page, jobs, workers=4):
+                items.extend(lst or [])
+        cards = self._cards(self._verify_form(items, want_manju=False, cap=28))
+        return {
+            "list": cards,
+            "page": page,
+            "pagecount": page + 1 if cards else page,
+            "limit": 30,
+            "total": (page + 1) * 30 if cards else len(cards),
+        }
+
+    def _manju_category(self, page):
+        jobs = [(wd, page) for wd in ("动画漫剧", "动态漫版")]
+        items = []
+        for lst in self._parallel(self._search_page, jobs, workers=3):
+            items.extend(lst or [])
+        cards = self._cards(self._verify_form(items, want_manju=True, cap=18))
+        return {
+            "list": cards,
+            "page": page,
+            "pagecount": page + 1 if cards else page,
+            "limit": 20,
+            "total": (page + 1) * 20 if cards else len(cards),
+        }
+
+    def _tag_filter_category(self, tid, page, tag_val):
+        # 固定前 5 页池去重后按主标签共现过滤再切片，翻页不重不漏（池内范围）
+        jobs = [(tid, p) for p in range(1, 6)]
+        seen = set()
+        pool = []
+        for lst in self._parallel(self._index_page, jobs, workers=5):
+            for it in lst or []:
+                vid = str(it.get("playlet_id") or "")
+                if vid and vid not in seen:
+                    seen.add(vid)
+                    pool.append(it)
+        hit = [it for it in pool if str(it.get("tags") or "") == tag_val]
+        total = len(hit)
+        pagecount = (total + 19) // 20 if total else 1
+        cards = self._cards(hit[(page - 1) * 20: page * 20])
+        return {
+            "list": cards,
+            "page": page,
+            "pagecount": pagecount,
+            "limit": 20,
+            "total": total,
+        }
 
     def detailContent(self, ids):
-        did = ids[0]
-        result = {}
-        videos = []
-        xianlu = ''
-        bofang = ''
-
-        sign_string = f"playlet_id={did}{self.keys}"
-        sign = hashlib.md5(sign_string.encode('utf-8')).hexdigest()
-
-        urls = f'{self.xurl1}/player/api/v1/playlet/info?playlet_id={did}&sign={sign}'
+        vid = ids[0] if isinstance(ids, (list, tuple)) else ids
+        vid = str(vid)
+        vod = {
+            "vod_id": vid,
+            "vod_name": vid,
+            "vod_pic": "",
+            "vod_remarks": "",
+            "vod_content": "",
+            "vod_play_from": "",
+            "vod_play_url": "",
+            "land": 0,
+            "ratio": 0.75,
+            "style": dict(_STYLE),
+        }
         try:
-            detail = requests.get(url=urls, headers=self.headerx, timeout=10)
-            detail.encoding = "utf-8"
-            detail_data = detail.json()
-        except Exception as e:
-            print(f"请求失败: {e}")
-            return {'list': videos}
+            r = self._call(self.read_host, "/player/api/v1/playlet/info", {"playlet_id": vid})
+            d = r.get("data") or {}
+        except Exception:
+            d = {}
+        if not d:
+            return {"list": [vod]}
+        vod["vod_name"] = _TAG_RE.sub("", str(d.get("title") or vid)).strip()
+        for k in ("image_link", "image", "cover"):
+            if d.get(k):
+                vod["vod_pic"] = str(d[k])
+                break
+        vod["vod_content"] = str(d.get("intro") or "")
+        ai = str(d.get("ai_tag") or "")
+        if ai:
+            with Spider._ai_lock:
+                Spider._ai_cache[vid] = ai
+        form = "漫剧" if (ai == "1" or _is_manju_mark(vod["vod_name"], str(d.get("tags") or ""))) else (
+            "真人剧" if ai == "3" else "")
+        cls = [x for x in (form, str(d.get("tags") or "")) if x]
+        if cls:
+            vod["vod_class"] = " ".join(cls)
+        eps = []
+        for i, ep in enumerate(d.get("play_list") or []):
+            if not isinstance(ep, dict):
+                continue
+            url = str(ep.get("video_url") or "")
+            if not url:
+                continue
+            sort = str(ep.get("sort") or (i + 1))
+            eps.append("第%s集$%s" % (sort, url.replace("#", "%23").replace("$", "%24")))
+        if eps:
+            vod["vod_remarks"] = "%d集" % len(eps) + ("全" if str(d.get("is_over")) == "1" else "")
+            vod["vod_play_from"] = "天扬小猫"
+            vod["vod_play_url"] = "#".join(eps)
+        return {"list": [vod]}
 
-        if 'data' not in detail_data:
-            return {'list': videos}
+    def searchContent(self, key, quick=False, pg="1"):
+        key = (key or "").strip()
+        if not key:
+            return {"list": [], "page": 1, "pagecount": 1, "limit": 20, "total": 0}
+        try:
+            page = int(pg)
+        except Exception:
+            page = 1
+        if page < 1:
+            page = 1
+        total_pages = page
+        try:
+            r = self._call(self.store_host, "/api/v1/playlet/search", {
+                "extend": "",
+                "page": str(page),
+                "wd": key,
+                "read_preference": "0",
+                "0": "6bcc46919d10d06a" + str(int(time.time() * 1000)),
+            })
+            d = r.get("data") or {}
+            try:
+                total_pages = max(page, int((d.get("meta") or {}).get("total_pages") or page))
+            except Exception:
+                pass
+            # 无结果时站方回推荐冒充（标志位恒 1 没用），按片名相关性过滤：
+            # 关键词字符至少一半出现在片名里才算命中
+            def _hit(name):
+                if key in name or name in key:
+                    return True
+                chars = [ch for ch in key if ch.isalnum()]
+                if not chars:
+                    return False
+                return sum(1 for ch in chars if ch in name) * 2 >= len(chars)
+            cards = [c for c in self._cards(d.get("list")) if _hit(c["vod_name"])]
+        except Exception:
+            cards = []
+        return {
+            "list": cards,
+            "page": page,
+            "pagecount": total_pages if cards else page,
+            "limit": 20,
+            "total": len(cards),
+        }
 
-        data = detail_data['data']
-        blurb = data.get('intro', '未知')
-        content = blurb
-
-        jisu = data.get('total_episode_num', '未知')
-        jisu = f'{jisu}全集'
-
-        leixing = data.get('tags', '未知')
-        remarks = f"{leixing} {jisu}"
-
-        # 获取播放列表
-        play_list = data.get('play_list', [])
-        for sou in play_list:
-            video_url = sou.get('video_url', '')
-            sort_name = sou.get('sort', '')
-            if video_url and sort_name:
-                bofang += f"{sort_name}${video_url}#"
-
-        if bofang:
-            bofang = bofang[:-1]  # 去掉最后一个#
-            xianlu = '七猫专线'
-
-        videos.append({
-            "vod_id": did,
-            "vod_remarks": remarks,
-            "vod_content": content,
-            "vod_play_from": xianlu,
-            "vod_play_url": bofang
-        })
-
-        result['list'] = videos
-        return result
-
-    def playerContent(self, flag, id, vipFlags):
-        result = {
+    def playerContent(self, flag, id, vipFlags=None):
+        url = str(id or "")
+        header = {
+            "User-Agent": "webviewversion/0",
+            "Referer": "Dalvik/2.1.0 (Linux; U; Android 11; M2012K10C Build/RP1A.200720.011)",
+        }
+        return {
             "parse": 0,
-            "playUrl": '',
-            "url": id,
-            "header": self.headers
+            "playUrl": "",
+            "url": url,
+            "header": json.dumps(header),
         }
-        return result
 
-    def searchContentPage(self, key, quick, pg):
-        result = {}
-        videos = []
-
-        page = int(pg) if pg else 1
-
-        sign_string = f"extend=page={str(page)}read_preference=0track_id=ec1280db127955061754851657967wd={key}{self.keys}"
-        sign = hashlib.md5(sign_string.encode('utf-8')).hexdigest()
-
-        url = f'{self.xurl}/api/v1/playlet/search?extend=&page={str(page)}&wd={key}&read_preference=0&track_id=ec1280db127955061754851657967&sign={sign}'
-        try:
-            detail = requests.get(url=url, headers=self.headerx, timeout=10)
-            detail.encoding = "utf-8"
-            data = detail.json()
-        except Exception as e:
-            print(f"搜索失败: {e}")
-            return {'list': videos, 'page': pg, 'pagecount': 1, 'limit': 90, 'total': 0}
-
-        if 'data' not in data or 'list' not in data['data']:
-            return {'list': videos, 'page': pg, 'pagecount': 1, 'limit': 90, 'total': 0}
-
-        data_list = data['data']['list']
-        for vod in data_list:
-            name = vod.get('title', '')
-            # 清理HTML标签和多余空格
-            name = re.sub(r'<[^>]+>', '', name)
-            name = ' '.join(name.split())
-
-            id = vod.get('id', '')
-            pic = vod.get('image_link', '')
-            remark = vod.get('total_num', '')
-
-            if name and id:
-                video = {
-                    "vod_id": id,
-                    "vod_name": name,
-                    "vod_pic": pic,
-                    "vod_remarks": remark
-                }
-                videos.append(video)
-
-        result = {
-            'list': videos,
-            'page': pg,
-            'pagecount': 9999,
-            'limit': 90,
-            'total': 999999
-        }
-        return result
-
-    def searchContent(self, key, quick, pg="1"):
-        return self.searchContentPage(key, quick, pg)
-
-    def localProxy(self, params):
-        if params['type'] == "m3u8":
-            return self.proxyM3u8(params)
-        elif params['type'] == "media":
-            return self.proxyMedia(params)
-        elif params['type'] == "ts":
-            return self.proxyTs(params)
-        return None
+    def localProxy(self, param):
+        return [404, "text/plain", b"not found", {}]
