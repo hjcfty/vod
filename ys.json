@@ -501,7 +501,22 @@
             "key": "py_盘搜",
             "name": "盘搜",
             "type": 3,
+            "hide": 1,
             "api": "./py/盘搜.py"
+        },
+        {
+            "key": "py_夸克天扬",
+            "name": "天扬夸克无限",
+            "type": 3,
+            "hide": 1,
+            "api": "./py/天扬夸克无限.py"
+        },
+        {
+            "key": "py_双无限",
+            "name": "天扬双无限",
+            "type": 3,
+            "hide": 1,
+            "api": "./py/天扬双无限.py"
         },
         {
             "key": "push_agent",
