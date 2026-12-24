@@ -36,10 +36,28 @@
             "api": "./py/华谊.py"
         },
         {
+            "key": "tybb",
+            "name": "农民影视[影视]",
+            "type": 3,
+            "api": "./py/伯伯.py"
+        },
+        {
+            "key": "tydbk",
+            "name": "独播库[影视]",
+            "type": 3,
+            "api": "./py/独播库.py"
+        },
+        {
             "key": "dyx",
-            "name": "🧡电影侠🧡[影视]",
+            "name": "电影侠[影视]",
             "type": 3,
             "api": "./py/电影侠.py"
+        },
+        {
+            "key": "tyajcj",
+            "name": "爱看采集[影视]",
+            "type": 3,
+            "api": "./py/爱看采集.py"
         },
         {
             "key": "pyrb",
@@ -56,7 +74,7 @@
         },
         {
             "key": "py秒播瓜子",
-            "name": "🧡天扬影视2🧡[影视]",
+            "name": "瓜子[影视]",
             "type": 3,
             "hide": 1,
             "api": "./py/瓜子.py"
@@ -308,10 +326,16 @@
             "api": "./py/西瓜cat.js"
         },
         {
-            "key": "py袋鼠",
-            "name": "袋鼠影视[影视]",
+            "key": "py闪电",
+            "name": "闪电影视[影视]",
             "type": 3,
-            "api": "./py/袋鼠影视.py"
+            "api": "./py/闪电秒播.py"
+        },
+        {
+            "key": "py_师兄",
+            "name": "师兄影视[影视]",
+            "type": 3,
+            "api": "./py/师兄点播.py"
         },
         {
             "key": "爸",
@@ -342,14 +366,6 @@
             }
         },
         {
-            "key": "csp_HongGuo",
-            "name": "🍎果子[短剧]",
-            "type": 3,
-            "api": "csp_HongGuo",
-            "searchable": 1,
-            "changeable": 0
-        },
-        {
             "key": "py_星芽短剧",
             "name": "星芽短剧[短剧]",
             "type": 3,
@@ -378,6 +394,18 @@
             "name": "河马短剧[短剧]",
             "type": 3,
             "api": "./py/河马短剧.py"
+        },
+        {
+            "key": "tybddj",
+            "name": "百度短剧[短剧]",
+            "type": 3,
+            "api": "./py/百度短剧.py"
+        },
+        {
+            "key": "py_围观短剧",
+            "name": "围观短剧[短剧]",
+            "type": 3,
+            "api": "./py/围观短剧.py"
         },
         {
             "key": "py虎牙",
@@ -468,6 +496,12 @@
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
             "ext": "https://sps.yy-gp.com/hfy9b/i.html"
+        },
+        {
+            "key": "py_盘搜",
+            "name": "盘搜",
+            "type": 3,
+            "api": "./py/盘搜.py"
         },
         {
             "key": "push_agent",
