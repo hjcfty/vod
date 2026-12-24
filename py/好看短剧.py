@@ -1,4 +1,5 @@
-# 好看短剧 — TVBox Python 源（由潇洒 jar 内 com/github/catvod/spider/ShortHaokan 改写）
+# 短剧好看 — TVBox Python 源（csp_DuanJuAiHaoKanGuard 同后端 ShortHaokan 深挖转 py）
+# 默认竖版封面 land:0 ratio:0.75；分类真人剧第一+热播/漫剧/新剧+筛选面板22类；筛选逐分类对应（见 _CO_OCCUR）；搜索 sugs 失效时并行扫分类兜底。
 # 站点：https://sv.baidu.com（唯一 host），全部接口 POST form 表单。
 # 无签名、无加密、无登录：请求头照搬 jar 内静态方法 a()（haokan 7.80.0.18 UA、
 # Content-Type、写死的 BAIDUCUID 设备号、Talos-Module-Version/Name），直接请求。
@@ -25,7 +26,12 @@ import json
 import time
 import urllib.parse
 import urllib.request
-from base.spider import Spider
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider(object):
+        def getProxyUrl(self):
+            return "" 
 
 UA = ("Mozilla/5.0 (Linux; Android 11; M2012K10C Build/RP1A.200720.011; wv) "
       "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/87.0.4280.141 "
@@ -33,10 +39,10 @@ UA = ("Mozilla/5.0 (Linux; Android 11; M2012K10C Build/RP1A.200720.011; wv) "
       "/1043677m/5ACDB023CFB9D64743B08E51953F7C76%7CVSAJ32AVA/1/7.80.0.18/780001/1"
       "/immersiveMode/modeV4PlusWhite/isFirstInstall/bbqMode/bbqModeV2/blackStyle"
       "/isPlaylet Talos/1.8.7")
-TIMEOUT = 20
+TIMEOUT = 12
 HOST = "https://sv.baidu.com"
 # Java 原版 categoryContent 的 pagecount 写法：ceil(2147483647 / 9)
-PAGECOUNT = (2147483647 + 8) // 9
+PAGECOUNT = 9999  # has_more 恒1时占位，实际按 has_more 给 pg+1
 
 
 def _headers():
@@ -49,11 +55,19 @@ def _headers():
     }
 
 
-def _post(url, params):
+def _post(url, params, timeout=None, attempts=3):
     data = urllib.parse.urlencode(params).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers=_headers(), method="POST")
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-        raw = resp.read().decode("utf-8", "ignore")
+    raw = ""
+    for _i in range(max(1, attempts)):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout or TIMEOUT) as resp:
+                raw = resp.read().decode("utf-8", "ignore")
+            break
+        except Exception:
+            if _i == max(1, attempts) - 1:
+                raise
+            time.sleep(0.4)
     try:
         return json.loads(raw)
     except Exception:
@@ -66,6 +80,7 @@ def _vod_item(vid, title, pic, remark):
         "vod_name": str(title or ""),
         "vod_pic": str(pic or ""),
         "vod_remarks": str(remark or ""),
+        "land": 0, "ratio": 0.75, "style": {"type": "rect", "ratio": 0.75},
     }
 
 
@@ -112,62 +127,170 @@ _FALLBACK_PANELS = [
 ]
 
 
+# 筛选逐分类对应（2026-12-24 live 共现审计）：后端 playletTagsFeed 只认单个 tag_id，
+# 多 tag 参数实测无效/回空，故筛选在源内做池子交集：分类池与筛选 tag 池各扫前 8 页
+# （每页约15条）按 playlet_id 求交。_CO_OCCUR 是同深度审计结果：每分类只留交集非空的
+# 筛选档，空档不进筛选行。热播/漫剧/新剧是 AI 漫剧池、与面板 tag 全无交集，科幻/种田
+# 池太小亦无交集，这五类不给筛选行（给了必空）。池子随时间漂移，交集偶空时 categoryContent
+# 自动放宽到分类本身，绝不回空白页。
+_CO_OCCUR = {"zhenren": {"受众": ["3", "4"], "题材": ["2013", "2009", "2014", "2010", "2017", "2011", "2008", "2018"], "情节": ["2019", "2005", "1006", "2007", "2006"], "角色": ["1001", "2001", "1002", "1003", "2002"]}, "3": {"题材": ["2013", "2009", "2014", "2010", "2017", "2011"], "情节": ["2019", "2005"], "角色": ["1001", "2001", "1002", "1003"]}, "4": {"题材": ["2013", "2009", "2014", "2010", "2011", "2008", "2018"], "情节": ["2005", "1006", "2007", "2006"], "角色": ["1001", "2001", "1002", "2002"]}, "2013": {"受众": ["3", "4"], "题材": ["2009", "2008"], "情节": ["2005", "1006", "2007", "2006"], "角色": ["1001", "2001", "1002", "1003"]}, "2009": {"受众": ["3", "4"], "题材": ["2013", "2014", "2010", "2017", "2011", "2008"], "情节": ["2019", "2005"], "角色": ["1001", "2001", "1002", "1003"]}, "2014": {"受众": ["3", "4"], "题材": ["2009", "2017"], "情节": ["2019", "2005", "1006", "2006"], "角色": ["1001", "2001"]}, "2010": {"受众": ["3", "4"], "题材": ["2009", "2011"], "情节": ["2005", "1006", "2006"], "角色": ["1001", "2001", "1002", "1003", "2002"]}, "2017": {"受众": ["3"], "题材": ["2009", "2014"], "情节": ["2005"], "角色": ["1001"]}, "2011": {"受众": ["3", "4"], "题材": ["2009", "2010"], "情节": ["2005", "1006", "2006"], "角色": ["2001", "1002", "2002"]}, "2008": {"受众": ["4"], "题材": ["2013", "2009"], "情节": ["2005", "1006", "2007"], "角色": ["1001", "2001"]}, "2018": {"受众": ["4"], "情节": ["2005"], "角色": ["2001"]}, "2019": {"受众": ["3"], "题材": ["2009", "2014"], "情节": ["2005"]}, "2005": {"受众": ["3", "4"], "题材": ["2013", "2009", "2014", "2010", "2017", "2011", "2008", "2018"], "情节": ["2019", "1006", "2006"], "角色": ["1001", "2001", "1002", "1003", "2002"]}, "1006": {"受众": ["4"], "题材": ["2013", "2014", "2010", "2011", "2008"], "情节": ["2005", "2006"], "角色": ["2001", "2002"]}, "2007": {"受众": ["4"], "题材": ["2013", "2008"], "角色": ["2001", "1002"]}, "2006": {"受众": ["4"], "题材": ["2013", "2014", "2010", "2011"], "情节": ["2005", "1006"], "角色": ["1002", "1003", "2002"]}, "1001": {"受众": ["3", "4"], "题材": ["2013", "2009", "2014", "2010", "2017", "2008"], "情节": ["2005"], "角色": ["2001", "1002", "1003"]}, "2001": {"受众": ["3", "4"], "题材": ["2013", "2009", "2014", "2010", "2011", "2008", "2018"], "情节": ["2005", "1006", "2007"], "角色": ["1001", "1002", "1003"]}, "1002": {"受众": ["3", "4"], "题材": ["2013", "2009", "2010", "2011"], "情节": ["2005", "2007", "2006"], "角色": ["1001", "2001", "1003", "2002"]}, "1003": {"受众": ["3"], "题材": ["2013", "2009", "2010"], "情节": ["2005", "2006"], "角色": ["1001", "2001", "1002"]}, "2002": {"受众": ["4"], "题材": ["2010", "2011"], "情节": ["2005", "1006", "2006"], "角色": ["1002"]}}
+_GROUP_KEYS = {"受众": "aud", "题材": "theme", "情节": "plot", "角色": "role"}
+_POOL_PAGES = 8
+_POOL_CACHE = {}
+import threading as _threading
+_POOL_LOCK = _threading.Lock()
+
+
 def _home_from_panels(panels):
-    """按 (分组名, [(tid, name), ...]) 生成分类列表与筛选行（筛选显示名带分组前缀）。"""
-    classes = []
-    filter_values = [{"n": "全部", "v": ""}]
+    """分类真人剧第一；筛选逐分类对应：每类只挂 _CO_OCCUR 里该类有片的档。"""
+    def cls(tid, name):
+        return {"type_id": tid, "type_name": name, "land": 0, "ratio": 0.75,
+                "style": {"type": "rect", "ratio": 0.75}}
+    classes = [cls("zhenren", "真人剧"), cls("1", "热播剧"),
+               cls("5", "漫剧"), cls("2", "新剧")]
+    name_of = {}
     for head, tags in panels:
         for tid, name in tags:
-            classes.append({"type_id": tid, "type_name": name})
-            # 筛选显示名带分组前缀（题材·都市），值就是 tag_id，
-            # 选后经 cateId 覆盖当前分类（Java 原版 categoryContent 的机制）。
-            disp = (head + "·" + name) if head else name
-            filter_values.append({"n": disp, "v": tid})
+            classes.append(cls(tid, name))
+            name_of[tid] = name
     filters = {}
-    if classes:
-        row = [{"key": "cateId", "name": "类型", "value": filter_values}]
-        for c in classes:
-            filters[c["type_id"]] = row
+    for c in classes:
+        rows = []
+        for head, tag_ids in _CO_OCCUR.get(c["type_id"], {}).items():
+            values = [{"n": "全部", "v": ""}]
+            for tid in tag_ids:
+                if tid in name_of:
+                    values.append({"n": name_of[tid], "v": tid})
+            if len(values) > 1:
+                rows.append({"key": _GROUP_KEYS.get(head, head),
+                             "name": head, "value": values})
+        if rows:
+            filters[c["type_id"]] = rows
     return classes, filters
 
 
-def _filter_value(raw):
-    # 防御式取值：filter/extend 可能是 dict，也可能是 JSON 字符串；
-    # 值也可能是显示名而不是接口值，都归一化；任何问题都回落 ""（= 不覆盖分类）。
-    if raw is None:
-        return ""
+def _filter_dict(raw):
+    # filter/extend 可能是 dict 或 JSON 字符串，归一化成 dict；脏值回 {}
     if isinstance(raw, dict):
-        for k in ("cateId", "cate_id", "tag_id"):
-            if k in raw:
-                raw = raw.get(k)
-                break
-        else:
-            return ""
-    if isinstance(raw, str):
-        s = raw.strip()
-        if not s:
-            return ""
+        return raw
+    if isinstance(raw, str) and raw.strip():
         try:
-            obj = json.loads(s)
+            obj = json.loads(raw)
             if isinstance(obj, dict):
-                return _filter_value(obj)
+                return obj
         except Exception:
             pass
-        return s
+    return {}
+
+
+def _picked_tags(tid, filt, extend):
+    """读筛选选择：aud/theme/plot/role 四行（filter 优先、extend 兜底）；
+    旧版 cateId 残留选择不再覆盖分类，改作单个筛选 tag 与分类求交。"""
+    picked = []
+    for src in (_filter_dict(filt), _filter_dict(extend)):
+        for key in ("aud", "theme", "plot", "role"):
+            v = str(src.get(key) or "").strip()
+            if v and v != tid and v not in picked:
+                picked.append(v)
+        if picked:
+            break
+    if not picked:
+        for src in (_filter_dict(filt), _filter_dict(extend)):
+            v = str(src.get("cateId") or src.get("cate_id") or "").strip()
+            if v and v != tid:
+                picked.append(v)
+                break
+    return picked
+
+
+def _fetch_page(tid, pg):
     try:
-        return str(raw)
+        d = _post(HOST + "/haokan/ui-feed/playletTagsFeed?osbranch=a0",
+                  {"tag_id": tid, "rn": "30", "pn": str(pg)},
+                  timeout=20, attempts=1)
+        lst = d.get("data", {}).get("list")
+        return lst if isinstance(lst, list) else []
     except Exception:
-        return ""
+        return []
 
 
-def _pick_cate_id(tid, filt, extend):
-    # Java 原版只从 extend 读 cateId 覆盖 tid；py 壳有的把筛选值放 filter 里，
-    # 两边都认，filter 优先，extend 兜底；空值/脏值一律回落分类 tid。
-    for src in (filt, extend):
-        v = _filter_value(src)
-        if v:
-            return v
-    return tid
+def _pool(tid):
+    """tag 前 _POOL_PAGES 页池子（id->item，有序去重），10 分钟缓存；
+    zhenren 池 = 男频+女频合并滤 AI。"""
+    now = time.time()
+    with _POOL_LOCK:
+        hit = _POOL_CACHE.get(tid)
+        if hit and now - hit[0] < 600:
+            return hit[1]
+    real = ("3", "4") if tid == "zhenren" else (tid,)
+    jobs = [(t, pg) for t in real for pg in range(1, _POOL_PAGES + 1)]
+    results = {}
+
+    def work(job):
+        results[job] = _fetch_page(job[0], job[1])
+
+    threads = []
+    for job in jobs:
+        th = _threading.Thread(target=work, args=(job,))
+        th.daemon = True
+        th.start()
+        threads.append(th)
+    deadline = time.time() + 22
+    for th in threads:
+        th.join(max(0, deadline - time.time()))
+    pool = {}
+    for job in jobs:
+        for it in results.get(job, []):
+            if not isinstance(it, dict):
+                continue
+            if tid == "zhenren" and it.get("unhuman_playlet_for_c") == 1:
+                continue
+            pid = str(it.get("playlet_id") or "")
+            if pid and pid not in pool:
+                pool[pid] = it
+    if pool and len(results) == len(jobs):
+        with _POOL_LOCK:
+            _POOL_CACHE[tid] = (now, pool)
+    return pool
+
+
+def _filtered_category(tid, pg, picked):
+    """分类池 ∩ 各筛选 tag 池；叠加交集为空时逐个放宽，最后回分类池，绝不空白。"""
+    got = {}
+
+    def load(t):
+        got[t] = _pool(t)
+
+    threads = []
+    for t in [tid] + picked:
+        th = _threading.Thread(target=load, args=(t,))
+        th.daemon = True
+        th.start()
+        threads.append(th)
+    deadline = time.time() + 24
+    for th in threads:
+        th.join(max(0, deadline - time.time()))
+    base = got.get(tid) or {}
+    pools = [got.get(t) or {} for t in picked]
+    items = []
+    for keep in range(len(pools), -1, -1):
+        items = [it for pid, it in base.items()
+                 if all(pid in pools[i] for i in range(keep))]
+        if items:
+            break
+    total = len(items)
+    if not total:
+        raise RuntimeError("empty pool")
+    pagecount = max(1, (total + 14) // 15)
+    chunk = items[(pg - 1) * 15: pg * 15]
+    out = []
+    for it in chunk:
+        v = _vod_item(it.get("playlet_id"), it.get("playlet_title"),
+                      it.get("playlet_poster"), it.get("episodes_num_text") or "")
+        if v["vod_id"]:
+            out.append(v)
+    return {"list": out, "page": pg, "pagecount": pagecount,
+            "limit": 15, "total": total}
 
 
 def _extract_video_url(clarity):
@@ -187,13 +310,16 @@ def _extract_video_url(clarity):
     return ""
 
 
-class Spider(Spider):
+class Spider(_BaseSpider):
 
     def init(self, extend=""):
         pass
 
+    def localProxy(self, param):
+        return [404, "text/plain", b"", {}]
+
     def getName(self):
-        return "好看短剧"
+        return "短剧好看"
 
     def homeContent(self, filter):
         try:
@@ -202,9 +328,7 @@ class Spider(Spider):
         except Exception:
             panels = []
         # 联网失败或服务端没给分类时，用硬编码的 22 个兜底；联网成功时仍以服务端为准
-        classes, filters = _home_from_panels(panels)
-        if not classes:
-            classes, filters = _home_from_panels(_FALLBACK_PANELS)
+        classes, filters = _home_from_panels(panels or _FALLBACK_PANELS)
         return {"class": classes, "filters": filters}
 
     def homeVideoContent(self):
@@ -232,12 +356,56 @@ class Spider(Spider):
             pg = int(pg) if str(pg).isdigit() else 1
         except Exception:
             pg = 1
-        tid = _pick_cate_id(str(tid or ""), filter, extend)
+        tid = str(tid or "")
         if not tid:
-            return {"list": [], "page": pg, "pagecount": 1, "limit": 9, "total": 0}
+            return {"list": [], "page": pg, "pagecount": 1, "limit": 30, "total": 0}
+        picked = _picked_tags(tid, filter, extend)
+        if picked:
+            try:
+                return _filtered_category(tid, pg, picked)
+            except Exception:
+                pass  # 求交失败落回分类本身，不空白
+        if tid == "zhenren":
+            # 真人剧：男频3+女频4同页并行拉、合并去重，滤 unhuman=1 的 AI/漫剧
+            out, seen, has = [], set(), False
+            pages = {}
+
+            def _load(real_tid):
+                try:
+                    pages[real_tid] = _post(
+                        HOST + "/haokan/ui-feed/playletTagsFeed?osbranch=a0",
+                        {"tag_id": real_tid, "rn": "30", "pn": str(pg)})
+                except Exception:
+                    pages[real_tid] = {}
+
+            _ths = [_threading.Thread(target=_load, args=(t,))
+                    for t in ("3", "4")]
+            for _th in _ths:
+                _th.daemon = True
+                _th.start()
+            for _th in _ths:
+                _th.join()
+            for real_tid in ("3", "4"):
+                try:
+                    d = pages.get(real_tid) or {}
+                    if d.get("data", {}).get("has_more"):
+                        has = True
+                    for it in (d.get("data", {}).get("list") or []):
+                        if not isinstance(it, dict) or it.get("unhuman_playlet_for_c") == 1:
+                            continue
+                        v = _vod_item(it.get("playlet_id"), it.get("playlet_title"),
+                                      it.get("playlet_poster"),
+                                      it.get("episodes_num_text") or "")
+                        if v["vod_id"] and v["vod_id"] not in seen:
+                            seen.add(v["vod_id"]); out.append(v)
+                except Exception:
+                    pass
+            return {"list": out, "page": pg,
+                    "pagecount": (pg + 1 if (out and has) else pg),
+                    "limit": 30, "total": 0}
         try:
             d = _post(HOST + "/haokan/ui-feed/playletTagsFeed?osbranch=a0",
-                      {"tag_id": tid, "rn": "9", "pn": str(pg)})
+                      {"tag_id": tid, "rn": "30", "pn": str(pg)})
             lst = d.get("data", {}).get("list", [])
             out = []
             if isinstance(lst, list):
@@ -249,10 +417,12 @@ class Spider(Spider):
                                   it.get("episodes_num_text") or "")
                     if v["vod_id"]:
                         out.append(v)
-            return {"list": out, "page": pg, "pagecount": PAGECOUNT,
-                    "limit": 9, "total": 0}
+            has = d.get("data", {}).get("has_more")
+            return {"list": out, "page": pg,
+                    "pagecount": (pg + 1 if (out and has) else pg),
+                    "limit": 30, "total": 0}
         except Exception:
-            return {"list": [], "page": pg, "pagecount": 1, "limit": 9, "total": 0}
+            return {"list": [], "page": pg, "pagecount": 1, "limit": 30, "total": 0}
 
     def detailContent(self, ids):
         ids = ids or []
@@ -284,7 +454,8 @@ class Spider(Spider):
                 "vod_name": str(data.get("playlet_title") or ""),
                 "vod_pic": str(data.get("playlet_poster") or ""),
                 "vod_content": str(data.get("description") or ""),
-                "vod_play_from": "短剧",
+                "vod_play_from": "天扬短剧好看",
+                "land": 0, "ratio": 0.75, "style": {"type": "rect", "ratio": 0.75},
                 "vod_play_url": "#".join(eps),
             }
             return {"list": [vod]}
@@ -295,9 +466,10 @@ class Spider(Spider):
         key = (key or "").strip()
         if not key:
             return {"list": [], "page": 1, "pagecount": 1, "limit": 0, "total": 0}
+        deadline = time.time() + 15  # 搜索总预算15秒封顶，双壳聚合16秒内
         try:
             d = _post(HOST + "/haokan/ui-interact/playlet/search/sugs?osbranch=a0",
-                      {"search_word": key})
+                      {"search_word": key}, timeout=5, attempts=1)
             # Java 原版只回一页，页码忽略；sugs 接口回 data[]，空时 data 为 []
             raw = d.get("data")
             out = []
@@ -309,10 +481,47 @@ class Spider(Spider):
                                   it.get("cover_url"), it.get("tag") or "")
                     if v["vod_id"]:
                         out.append(v)
+            if not out:
+                out = self._scan_search(key, deadline)
             return {"list": out, "page": 1, "pagecount": 1,
                     "limit": len(out), "total": len(out)}
         except Exception:
-            return {"list": [], "page": 1, "pagecount": 1, "limit": 0, "total": 0}
+            try:
+                out = self._scan_search(key, deadline)
+            except Exception:
+                out = []
+            return {"list": out, "page": 1, "pagecount": 1,
+                    "limit": len(out), "total": len(out)}
+
+    def _scan_search(self, key, deadline=None):
+        # sugs 现回猜空了：并行扫热播/新剧/男频/女频前3页按片名匹配兜底，封顶50
+        import threading
+        found = {}
+        lock = threading.Lock()
+        def work(tid, pg):
+            try:
+                d = _post(HOST + "/haokan/ui-feed/playletTagsFeed?osbranch=a0",
+                          {"tag_id": tid, "rn": "30", "pn": str(pg)},
+                          timeout=10, attempts=1)
+                for it in (d.get("data", {}).get("list") or []):
+                    if isinstance(it, dict) and key in str(it.get("playlet_title") or ""):
+                        v = _vod_item(it.get("playlet_id"), it.get("playlet_title"),
+                                      it.get("playlet_poster"), it.get("episodes_num_text") or "")
+                        with lock:
+                            if v["vod_id"]:
+                                found[v["vod_id"]] = v
+            except Exception:
+                pass
+        ths = []
+        for tid in ("1", "2", "3", "4"):
+            for pg in (1, 2, 3):
+                t = threading.Thread(target=work, args=(tid, pg)); t.daemon = True
+                t.start(); ths.append(t)
+        if deadline is None:
+            deadline = time.time() + 12
+        for t in ths:
+            t.join(max(0, deadline - time.time()))
+        return list(found.values())[:50]
 
     def playerContent(self, flag, id, vipFlags):
         pid = id or ""
