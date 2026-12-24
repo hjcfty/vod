@@ -1,281 +1,246 @@
-"""
-@header({
-  searchable: 1,
-  filterable: 1,
-  quickSearch: 1,
-  title: '独播库',
-  lang: 'hipy'
-})
-"""
-
 # -*- coding: utf-8 -*-
-# 本资源来源于互联网公开渠道，仅可用于个人学习爬虫技术。
-# 严禁将其用于任何商业用途，下载后请于 24 小时内删除，搜索结果均来自源站，本人不承担任何责任。
+# 独播库 py 源（csp_WexAiDuBoKuGuard 转 py，深挖版）
+# 站点 api.dbokutv.com，签名 sign/token/ssid + 分段反转 base64 解码
+import base64
+import gzip
+import json
+import random
+import ssl
+import time
+import urllib.parse
+import urllib.request
 
-from base.spider import Spider
-import sys, time, json, base64, random, urllib3
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-sys.path.append('..')
+try:
+    from base.spider import Spider as _BaseSpider
+except Exception:
+    class _BaseSpider(object):
+        def getProxyUrl(self, local=False):
+            return ''
 
-class Spider(Spider):
-    headers, host = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-        'Connection': 'Keep-Alive',
-        'Accept-Encoding': 'gzip',
-        'Referer': 'https://www.dbku.tv/'
-    }, 'https://api.dbokutv.com'
+_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36'
 
-    def init(self, extend=""):
-        pass
 
-    filters = {
-        1: [
-            {'key': 'area', 'name': '地区', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '大陆', 'v': '大陆'}, {'n': '香港', 'v': '香港'},
-                {'n': '台湾', 'v': '台湾'}, {'n': '韩国', 'v': '韩国'}, {'n': '日本', 'v': '日本'},
-                {'n': '欧美', 'v': '欧美'}, {'n': '泰国', 'v': '泰国'}]},
-            {'key': 'order', 'name': '排序', 'value': [
-                {'n': '时间', 'v': ''}, {'n': '人气', 'v': '人气'}, {'n': '评分', 'v': '评分'}]},
-            {'key': 'class', 'name': '剧情', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '喜剧', 'v': '喜剧'}, {'n': '爱情', 'v': '爱情'},
-                {'n': '动作', 'v': '动作'}, {'n': '科幻', 'v': '科幻'}, {'n': '悬疑', 'v': '悬疑'},
-                {'n': '惊悚', 'v': '惊悚'}, {'n': '恐怖', 'v': '恐怖'}, {'n': '战争', 'v': '战争'},
-                {'n': '犯罪', 'v': '犯罪'}, {'n': '纪录片', 'v': '纪录片'}, {'n': '剧情', 'v': '剧情'},
-                {'n': '歌舞', 'v': '歌舞'}, {'n': '家庭', 'v': '家庭'}, {'n': '历史', 'v': '历史'},
-                {'n': '奇幻', 'v': '奇幻'}, {'n': '冒险', 'v': '冒险'}, {'n': '传记', 'v': '传记'},
-                {'n': '动画', 'v': '动画'}, {'n': '短片', 'v': '短片'}]},
-            {'key': 'lang', 'name': '语言', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '国语', 'v': '国语'}, {'n': '粤语', 'v': '粤语'},
-                {'n': '英语', 'v': '英语'}, {'n': '韩语', 'v': '韩语'}, {'n': '日语', 'v': '日语'},
-                {'n': '泰语', 'v': '泰语'}]},
-            {'key': 'year', 'name': '年份', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '2026', 'v': '2026'}, {'n': '2025', 'v': '2025'},
-                {'n': '2024', 'v': '2024'}, {'n': '2023', 'v': '2023'}, {'n': '2022', 'v': '2022'},
-                {'n': '2021', 'v': '2021'}, {'n': '2020', 'v': '2020'}, {'n': '更早', 'v': '更早'}]},
-        ],
-        2: [
-            {'key': 'area', 'name': '地区', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '大陆', 'v': '大陆'}, {'n': '香港', 'v': '香港'},
-                {'n': '台湾', 'v': '台湾'}, {'n': '韩国', 'v': '韩国'}, {'n': '日本', 'v': '日本'},
-                {'n': '新加坡', 'v': '新加坡'}, {'n': '泰国', 'v': '泰国'}]},
-            {'key': 'order', 'name': '排序', 'value': [
-                {'n': '时间', 'v': ''}, {'n': '人气', 'v': '人气'}, {'n': '评分', 'v': '评分'}]},
-            {'key': 'class', 'name': '剧情', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '悬疑', 'v': '悬疑'}, {'n': '武侠', 'v': '武侠'},
-                {'n': '科幻', 'v': '科幻'}, {'n': '都市', 'v': '都市'}, {'n': '爱情', 'v': '爱情'},
-                {'n': '古装', 'v': '古装'}, {'n': '战争', 'v': '战争'}, {'n': '青春', 'v': '青春'},
-                {'n': '偶像', 'v': '偶像'}, {'n': '喜剧', 'v': '喜剧'}, {'n': '家庭', 'v': '家庭'},
-                {'n': '奇幻', 'v': '奇幻'}, {'n': '剧情', 'v': '剧情'}, {'n': '乡村', 'v': '乡村'},
-                {'n': '年代', 'v': '年代'}, {'n': '警匪', 'v': '警匪'}, {'n': '谍战', 'v': '谍战'},
-                {'n': '历险', 'v': '历险'}, {'n': '罪案', 'v': '罪案'}, {'n': '宫廷', 'v': '宫廷'},
-                {'n': '经典', 'v': '经典'}, {'n': '动作', 'v': '动作'}, {'n': '惊悚', 'v': '惊悚'},
-                {'n': '历史', 'v': '历史'}, {'n': '穿越', 'v': '穿越'}, {'n': '同性', 'v': '同性'}]},
-            {'key': 'lang', 'name': '语言', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '国语', 'v': '国语'}, {'n': '粤语', 'v': '粤语'},
-                {'n': '韩语', 'v': '韩语'}, {'n': '泰语', 'v': '泰语'}, {'n': '日语', 'v': '日语'}]},
-            {'key': 'year', 'name': '年份', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '2026', 'v': '2026'}, {'n': '2025', 'v': '2025'},
-                {'n': '2024', 'v': '2024'}, {'n': '2023', 'v': '2023'}, {'n': '2022', 'v': '2022'},
-                {'n': '2021', 'v': '2021'}, {'n': '2020', 'v': '2020'}, {'n': '更早', 'v': '更早'}]},
-        ],
-        3: [
-            {'key': 'area', 'name': '地区', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '大陆', 'v': '大陆'}, {'n': '香港', 'v': '香港'},
-                {'n': '台湾', 'v': '台湾'}, {'n': '韩国', 'v': '韩国'}, {'n': '日本', 'v': '日本'},
-                {'n': '欧美', 'v': '欧美'}]},
-            {'key': 'order', 'name': '排序', 'value': [
-                {'n': '时间', 'v': ''}, {'n': '人气', 'v': '人气'}, {'n': '评分', 'v': '评分'}]},
-            {'key': 'year', 'name': '年份', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '2026', 'v': '2026'}, {'n': '2025', 'v': '2025'},
-                {'n': '2024', 'v': '2024'}, {'n': '2023', 'v': '2023'}, {'n': '2022', 'v': '2022'},
-                {'n': '2021', 'v': '2021'}, {'n': '更早', 'v': '更早'}]},
-        ],
-        4: [
-            {'key': 'area', 'name': '地区', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '大陆', 'v': '大陆'}, {'n': '日本', 'v': '日本'},
-                {'n': '欧美', 'v': '欧美'}, {'n': '韩国', 'v': '韩国'}]},
-            {'key': 'order', 'name': '排序', 'value': [
-                {'n': '时间', 'v': ''}, {'n': '人气', 'v': '人气'}, {'n': '评分', 'v': '评分'}]},
-            {'key': 'year', 'name': '年份', 'value': [
-                {'n': '全部', 'v': ''}, {'n': '2026', 'v': '2026'}, {'n': '2025', 'v': '2025'},
-                {'n': '2024', 'v': '2024'}, {'n': '2023', 'v': '2023'}, {'n': '2022', 'v': '2022'},
-                {'n': '2021', 'v': '2021'}, {'n': '更早', 'v': '更早'}]},
-        ],
-    }
+def _opts(vals):
+    return [{'n': v, 'v': '' if v in ('全部', '时间') else v} for v in vals]
 
+
+_LETTER = _opts(['全部'] + [chr(c) for c in range(65, 91)] + ['0~9'])
+_ORDER = _opts(['时间', '人气', '评分'])
+_DRAMA_CLASS = ['全部', '悬疑', '武侠', '科幻', '都市', '爱情', '古装', '战争', '青春', '偶像', '喜剧', '家庭', '奇幻', '剧情', '乡村', '年代', '警匪', '谍战', '历险', '罪案', '宫廷', '经典', '动作', '惊悚', '历史', '穿越', '同性']
+_DRAMA_AREA = ['全部', '大陆', '香港', '台湾', '韩国', '日本', '新加坡', '泰国']
+_DRAMA_YEAR = ['全部', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017', '更早']
+_DRAMA_LANG = ['全部', '国语', '粤语', '韩语', '泰语', '日语']
+
+
+def _rows(cls, area, year, lang):
+    return [
+        {'key': 'class', 'name': '剧情', 'value': _opts(cls)},
+        {'key': 'area', 'name': '地区', 'value': _opts(area)},
+        {'key': 'year', 'name': '年份', 'value': _opts(year)},
+        {'key': 'lang', 'name': '语言', 'value': _opts(lang)},
+        {'key': 'letter', 'name': '字母', 'value': _LETTER},
+        {'key': 'order', 'name': '排序', 'value': _ORDER},
+    ]
+
+
+_DRAMA_ROWS = _rows(_DRAMA_CLASS, _DRAMA_AREA, _DRAMA_YEAR, _DRAMA_LANG)
+
+
+class Spider(_BaseSpider):
+    _cache = {}
+    host = 'https://api.dbokutv.com'
+    headers = {'User-Agent': _UA, 'Referer': 'https://www.dbku.tv/', 'Accept-Encoding': 'gzip'}
+
+    def init(self, extend=''):
+        if extend and isinstance(extend, str) and extend.startswith('http'):
+            self.host = extend.rstrip('/')
+
+    # ---------- 基础 ----------
+    def _sign(self, raw):
+        rnd = random.Random(int(time.time() * 1000) % 2147483647)
+        rn = rnd.randint(0, 800000000)
+        a = '%d%d' % (rn + 100000000, 900000000 - rn)
+        b = str(int(time.time()))
+        inter = []
+        for i in range(min(len(a), len(b))):
+            inter.append(a[i]); inter.append(b[i])
+        inter.append(a[min(len(a), len(b)):])
+        ssid = base64.b64encode(''.join(inter).encode()).decode().replace('=', '.')
+        chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+        sign = ''.join(rnd.choice(chars) for _ in range(60))
+        token = ''.join(rnd.choice(chars) for _ in range(38))
+        sep = '&' if '?' in raw else '?'
+        return '%s%ssign=%s&token=%s&ssid=%s' % (raw, sep, sign, token, ssid)
+
+    def _get(self, path, timeout=12, retries=5):
+        hit = self._cache.get(path)
+        if hit and time.time() - hit[0] < 300:
+            return hit[1]
+        # 站方偶发截断响应（IncompleteRead），重试
+        last = None
+        for attempt in range(retries):
+            try:
+                url = self._sign(self.host + path)
+                req = urllib.request.Request(url, headers=self.headers)
+                ctx = ssl._create_unverified_context()
+                with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+                    data = r.read()
+                    if r.headers.get('Content-Encoding') == 'gzip':
+                        data = gzip.decompress(data)
+                result = json.loads(data.decode('utf-8', 'ignore'))
+                self._cache[path] = (time.time(), result)
+                return result
+            except Exception as e:
+                last = e
+                time.sleep(1.2 * (attempt + 1))
+        raise last
+
+    @staticmethod
+    def _decode(data):
+        if not data or not isinstance(data, str):
+            return ''
+        s = data.strip('\'"')
+        if not s:
+            return ''
+        p = ''.join(s[i:i + 10][::-1] for i in range(0, len(s), 10)).replace('.', '=')
+        p += '=' * ((4 - len(p) % 4) % 4)
+        try:
+            return base64.b64decode(p).decode('utf-8', 'ignore')
+        except Exception:
+            return ''
+
+    @staticmethod
+    def _pic(url):
+        if url and 'image.tmdb.org/t/p/w300/' in url:
+            return url.replace('/t/p/w300/', '/t/p/w500/', 1)
+        return url or ''
+
+    def _card(self, i):
+        return {
+            'vod_id': self._decode(i.get('DId') or i.get('DuId')),
+            'vod_name': i.get('Name', ''),
+            'vod_pic': self._pic(self._decode(i.get('TnId'))),
+            'vod_remarks': i.get('Tag', ''),
+            'vod_actor': i.get('Actor', ''),
+        }
+
+    # ---------- 六接口 ----------
     def homeContent(self, filter):
-        if not self.host: return None
-        result = {'class': [
-            {'type_id': 1, 'type_name': '电影'},
-            {'type_id': 2, 'type_name': '连续剧'},
-            {'type_id': 3, 'type_name': '综艺'},
-            {'type_id': 4, 'type_name': '动漫'}]}
+        classes = [
+            (1, '电影'), (2, '连续剧'), (13, '陆剧'), (15, '日韩剧'),
+            (14, '台泰剧'), (20, '港剧'), (21, '短剧'), (3, '综艺'), (4, '动漫'),
+        ]
+        result = {'class': [{'type_id': t, 'type_name': n} for t, n in classes]}
         if filter:
-            result['filters'] = self.filters
+            result['filters'] = {
+                '1': _rows(
+                    ['全部', '喜剧', '爱情', '恐怖', '动作', '科幻', '剧情', '警匪', '战争', '犯罪', '动画', '奇幻', '武侠', '冒险', '悬疑', '惊悚', '古装', '同性'],
+                    ['全部', '大陆', '香港', '台湾', '韩国', '英国', '法国', '加拿大', '澳大利亚'],
+                    ['全部', '2026', '2025', '2024', '2023', '2022', '2020', '2019'],
+                    ['全部', '国语', '粤语', '韩语', '英语', '法语']),
+                '2': _DRAMA_ROWS, '13': _DRAMA_ROWS, '15': _DRAMA_ROWS,
+                '14': _DRAMA_ROWS, '20': _DRAMA_ROWS, '21': _DRAMA_ROWS,
+                '3': _rows(
+                    ['全部', '真人秀', '选秀', '竞演', '情感', '旅游', '音乐', '美食', '纪实', '生活', '游戏互动', '竞技', '搞笑', '脱口秀'],
+                    ['全部', '大陆', '韩国'],
+                    ['全部', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '更早'],
+                    ['全部', '国语', '韩语']),
+                '4': _rows(
+                    ['全部', '武侠', '科幻', '热血', '推理', '爆笑', '冒险', '校园', '动作', '机战', '竞技', '少女', '格斗', '恋爱', '魔幻'],
+                    ['全部', '大陆', '日本', '法国', '美国'],
+                    ['全部', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017', '2015'],
+                    ['全部', '国语', '日语', '英语']),
+            }
         return result
 
     def homeVideoContent(self):
-        response = self.fetch(self.sign(f'{self.host}/home'), headers=self.headers, verify=False).json()
-        videos = []
-        for i in response:
-            for j in i.get('VodList', []):
-                videos.append({
-                    'vod_id': self.decode(j.get('DId', j.get('DuId'))),
-                    'vod_name': j['Name'],
-                    'vod_pic': self._fix_pic(self.decode(j['TnId'])),
-                    'vod_remarks': j['Tag']
-                })
+        try:
+            data = self._get('/home')
+        except Exception:
+            return {'list': []}
+        videos, seen = [], set()
+        for sec in data if isinstance(data, list) else []:
+            for j in sec.get('VodList', []) or []:
+                card = self._card(j)
+                if card['vod_id'] and card['vod_id'] not in seen:
+                    seen.add(card['vod_id'])
+                    videos.append(card)
         return {'list': videos}
 
     def categoryContent(self, tid, pg, filter, extend):
-        area = extend.get('area', '')
-        order = extend.get('order', '')
-        cls = extend.get('class', '')
-        lang = extend.get('lang', '')
-        year = extend.get('year', '')
+        extend = extend if isinstance(extend, dict) else {}
+        q = lambda k: urllib.parse.quote(str(extend.get(k, '') or ''))
         pg_str = '' if str(pg) == '1' else str(pg)
-        # URL格式: /vodshow/{tid}-{area}-{order}-{class}-{lang}-{letter}-{?}-{?}-{pg}-{?}-{year}
-        path = f"{self.host}/vodshow/{tid}-{area}-{order}-{cls}-{lang}----{pg_str}---{year}"
-        response = self.fetch(self.sign(path), headers=self.headers, verify=False).json()
-        videos, pagecount = [], 0
-        for i in response['VodList']:
-            videos.append({
-                'vod_id': self.decode(i.get('DId', i.get('DuId'))),
-                'vod_name': i['Name'],
-                'vod_pic': self._fix_pic(self.decode(i['TnId'])),
-                'vod_remarks': i['Tag']
-            })
+        path = '/vodshow/%s-%s-%s-%s-%s-%s---%s---%s' % (
+            tid, q('area'), q('order'), q('class'), q('lang'), q('letter'), pg_str, q('year'))
         try:
-            for j in response['PaginationList']:
-                if j['Type'] == 'StartEnd':
-                    pgcount = int(self.decode(j.get('PId', j.get('PuId'))).split('-')[8])
-                    if pgcount: pagecount = pgcount
+            data = self._get(path)
         except Exception:
-            pass
-        if pagecount == 0:
-            try:
-                for j in response['PaginationList']:
-                    if j['Type'] == 'ShortPage':
-                        pgcount = int(j['Name'].split('/')[1])
-                        if pgcount: pagecount = pgcount
-            except Exception:
-                pagecount = 1
-        return {'list': videos, 'pagecount': pagecount, 'page': pg}
-
-    def searchContent(self, key, quick, pg='1'):
-        response = self.fetch(
-            f"{self.sign(f'{self.host}/vodsearch')}&wd={key}",
-            headers=self.headers,
-            verify=False
-        ).json()
-        videos = []
-        for i in response:
-            videos.append({
-                'vod_id': self.decode(i.get('DId', i.get('DuId'))),
-                'vod_name': i['Name'],
-                'vod_pic': self._fix_pic(self.decode(i['TnId'])),
-                'vod_remarks': i['Tag'],
-                'vod_actor': i['Actor'],
-                'vod_score': i['Rating']
-            })
-        return {'list': videos, 'page': pg}
+            return {'list': [], 'page': pg, 'pagecount': 1, 'limit': 48, 'total': 0}
+        videos = [self._card(i) for i in data.get('VodList', []) or []]
+        pagecount = 1
+        for j in data.get('PaginationList', []) or []:
+            if j.get('Type') == 'ShortPage' and '/' in str(j.get('Name', '')):
+                try:
+                    pagecount = int(str(j['Name']).split('/')[1]) or 1
+                except Exception:
+                    pass
+        return {'list': videos, 'page': pg, 'pagecount': pagecount,
+                'limit': 48, 'total': pagecount * 48}
 
     def detailContent(self, ids):
-        data = self.fetch(self.sign(f"{self.host}{ids[0]}"), headers=self.headers, verify=False).json()
-        play_urls = [f"{i['EpisodeName']}${self.decode(i['VId'])}" for i in data['Playlist']]
+        vid = ids[0] if isinstance(ids, (list, tuple)) else ids
+        data = self._get(str(vid))
+        play = []
+        for i in data.get('Playlist', []) or []:
+            name = str(i.get('EpisodeName', '正片')).replace('$', ' ').replace('#', ' ')
+            play.append('%s$%s' % (name, self._decode(i.get('VId') or i.get('VuId'))))
+        actor = data.get('Actor') or []
         video = {
-            'vod_id': ids[0],
-            'vod_name': data['Name'],
-            'vod_pic': self._fix_pic(self.decode(data['TnId'])),
-            'vod_remarks': f"评分：{data['Rating']}",
-            'vod_year': data['ReleaseYear'],
-            'vod_area': data['Region'],
-            'vod_actor': ','.join(data['Actor']),
-            'vod_director': data['Director'],
-            'vod_content': data['Description'],
-            'vod_play_from': '天扬影视',
-            'vod_play_url': '#'.join(play_urls),
-            'type_name': f"{data['Genre']},{data['Scenario']},{data['Language']}"
+            'vod_id': str(vid),
+            'vod_name': data.get('Name', ''),
+            'vod_pic': self._pic(self._decode(data.get('TnId'))),
+            'vod_remarks': '评分：%s' % data.get('Rating', ''),
+            'vod_year': str(data.get('ReleaseYear', '')),
+            'vod_area': data.get('Region', ''),
+            'vod_actor': ','.join(actor) if isinstance(actor, list) else str(actor),
+            'vod_director': data.get('Director', ''),
+            'vod_content': data.get('Description', ''),
+            'vod_play_from': '天扬独播库',
+            'vod_play_url': '#'.join(play),
+            'type_name': ','.join([str(data.get(k, '')) for k in ('Genre', 'Scenario', 'Language') if data.get(k)]),
         }
         return {'list': [video]}
 
+    def searchContent(self, key, quick, pg='1'):
+        try:
+            data = self._get('/vodsearch?wd=' + urllib.parse.quote(str(key)), timeout=6, retries=2)
+        except Exception:
+            return {'list': [], 'page': pg}
+        videos = []
+        for i in data if isinstance(data, list) else []:
+            card = self._card(i)
+            card['vod_score'] = str(i.get('Rating', ''))
+            videos.append(card)
+        return {'list': videos, 'page': pg, 'pagecount': 1, 'limit': len(videos), 'total': len(videos)}
+
     def playerContent(self, flag, video_id, vip_flags):
-        res = self.fetch(self.sign(f"{self.host}{video_id}"), headers=self.headers, verify=False).json()
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
-            'Accept-Encoding': 'gzip, deflate',
-            'origin': 'https://w.duboku.io',
-            'referer': 'https://w.duboku.io/',
-            'priority': 'u=1, i'
-        }
-        return {'jx': 0, 'parse': 0, 'url': self.decode(res['HId']), 'header': headers}
-
-    def decode(self, data):
-        if not data or not isinstance(data, str): return ''
-        stripped_str = data.strip('\'"')
-        if not stripped_str: return ''
-        segment_length = 10
-        try:
-            reversed_segments = (
-                stripped_str[i:i + segment_length][::-1] for i in range(0, len(stripped_str), segment_length)
-            )
-            processed_base64 = ''.join(reversed_segments).replace('.', '=')
-        except Exception:
-            return ''
-        try:
-            padding_needed = 4 - len(processed_base64) % 4
-            if padding_needed != 4:
-                processed_base64 += '=' * padding_needed
-            decoded_bytes = base64.b64decode(processed_base64, validate=True)
-            return decoded_bytes.decode('utf-8')
-        except Exception:
-            return ''
-
-    def _fix_pic(self, url):
-        # TMDB w300 海报只有 300x450，手机/电视上发糊；统一升到 w500 (500x750)，非 TMDB 图原样不动
-        if url and 'image.tmdb.org/t/p/w300/' in url:
-            return url.replace('/t/p/w300/', '/t/p/w500/', 1)
-        return url
-
-    def sign(self, raw):
-        random.seed(int(time.time()))
-        random_number = random.randint(0, 800000000)
-        value_a = random_number + 100000000
-        value_b = 900000000 - random_number
-        current_unix_timestamp = int(time.time())
-        unix_timestamp_str = str(current_unix_timestamp)
-        interleaved_str = self.interleave_strings(f'{value_a}{value_b}', unix_timestamp_str)
-        ssid_base64_encoded = base64.b64encode(interleaved_str.encode()).decode().replace('=', '.')
-        random_sign = self.random_string(60)
-        random_token = self.random_string(38)
-        return f"{raw}?sign={random_sign}&token={random_token}&ssid={ssid_base64_encoded}"
-
-    def interleave_strings(self, first_str, second_str):
-        interleaved_chars = []
-        min_length = min(len(first_str), len(second_str))
-        for i in range(min_length):
-            interleaved_chars.append(first_str[i])
-            interleaved_chars.append(second_str[i])
-        interleaved_chars.append(first_str[min_length:])
-        interleaved_chars.append(second_str[min_length:])
-        return ''.join(interleaved_chars)
-
-    def random_string(self, length):
-        character = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-        random.seed(int(time.time()) + len(character))
-        return ''.join(random.choice(character) for _ in range(length))
-
-    def getName(self):
-        pass
-
-    def isVideoFormat(self, url):
-        pass
-
-    def manualVideoCheck(self):
-        pass
-
-    def destroy(self):
-        pass
+        data = self._get(str(video_id))
+        url = self._decode(data.get('HId'))
+        header = {'User-Agent': _UA, 'Referer': 'https://w.duboku.io/', 'Origin': 'https://w.duboku.io'}
+        return {'jx': 0, 'parse': 0, 'url': url, 'header': json.dumps(header)}
 
     def localProxy(self, param):
+        return [404, 'text/plain', b'not found', {}]
+
+    def getName(self):
+        return '独播库'
+
+    def isVideoFormat(self, url):
+        return False
+
+    def manualVideoCheck(self):
+        return False
+
+    def destroy(self):
         pass
