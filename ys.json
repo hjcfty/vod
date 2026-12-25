@@ -36,6 +36,20 @@
             "api": "./py/华谊.py"
         },
         {
+            "key": "xbw",
+            "name": "天扬街机[游戏]",
+            "type": 3,
+            "api": "./py/小霸王.py"
+        },
+        {
+            "key": "下载",
+            "name": "下载天扬影视[下载]",
+            "type": 3,
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sps.yy-gp.com/h27pv/i.html"
+        },
+        {
             "key": "tybb",
             "name": "农民影视[影视]",
             "type": 3,
@@ -80,59 +94,45 @@
         },
         {
             "key": "tybl",
-            "name": "🧡天扬哔哩合集🧡[哔哩]",
+            "name": "天扬哔哩合集[哔哩]",
             "type": 3,
             "api": "./py/天扬哔哩.py"
         },
         {
             "key": "tymv",
-            "name": "🧡天扬MV加强版🧡[mv]",
+            "name": "天扬MV加强版[mv]",
             "type": 3,
             "api": "./py/tymv.py"
         },
         {
-            "key": "xbw",
-            "name": "天扬街机[游戏]",
-            "type": 3,
-            "api": "./py/小霸王.py"
-        },
-        {
             "key": "py玩偶夸克",
-            "name": "🧡玩偶夸克影视🧡[影视]",
+            "name": "玩偶夸克影视[影视]",
             "type": 3,
             "api": "./py/玩偶夸克.py"
         },
         {
             "key": "py木偶夸克",
-            "name": "🧡木偶夸克影视🧡[影视]",
+            "name": "木偶夸克影视[影视]",
             "type": 3,
             "api": "./py/木偶夸克.py"
         },
         {
             "key": "py讴歌夸克",
-            "name": "🧡欧歌夸克影视🧡[影视]",
+            "name": "欧歌夸克影视[影视]",
             "type": 3,
             "api": "./py/欧歌夸克.py"
         },
         {
             "key": "py多多夸克",
-            "name": "🧡多多夸克影视🧡[影视]",
+            "name": "多多夸克影视[影视]",
             "type": 3,
             "api": "./py/多多夸克.py"
         },
         {
             "key": "py虎斑夸克",
-            "name": "🧡虎斑夸克影视🧡[影视]",
+            "name": "虎斑夸克影视[影视]",
             "type": 3,
             "api": "./py/虎斑夸克.py"
-        },
-        {
-            "key": "下载",
-            "name": "下载客户端[下载]",
-            "type": 3,
-            "jar": "./jar/web.jar",
-            "api": "csp_cfty",
-            "ext": "https://sps.yy-gp.com/h27pv/i.html"
         },
         {
             "key": "tymusic",
@@ -179,14 +179,6 @@
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
             "ext": "https://sps.yy-gp.com/h2q1s/i.html"
-        },
-        {
-            "key": "webhome",
-            "name": "🧡网页应用🧡",
-            "type": 3,
-            "api": "csp_WebHome",
-            "ext": "./vox_webhome/ext.json",
-            "changeable": 0
         },
         {
             "key": "看剧",
@@ -310,7 +302,7 @@
         },
         {
             "key": "csp_Bili",
-            "name": "🅱️哔哩合集[哔哩]",
+            "name": "哔哩合集[哔哩]",
             "type": 3,
             "api": "csp_BiliJs",
             "filterable": 1,
@@ -457,6 +449,14 @@
             "ext": "https://sps.yy-gp.com/hfy9b/i.html"
         },
         {
+            "key": "webhome",
+            "name": "🧡网页应用🧡",
+            "type": 3,
+            "api": "csp_WebHome",
+            "ext": "./vox_webhome/ext.json",
+            "changeable": 0
+        },
+        {
             "key": "py_盘搜",
             "name": "🖤盘搜🖤",
             "type": 3,
@@ -477,7 +477,7 @@
         },
         {
             "key": "push_agent",
-            "name": "🧡天扬推送🧡",
+            "name": "🖤天扬推送🖤",
             "type": 3,
             "api": "csp_Push",
             "searchable": 0,
