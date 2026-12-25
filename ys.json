@@ -61,16 +61,9 @@
         },
         {
             "key": "pyrb",
-            "name": "🧡天扬热播🧡[影视]",
+            "name": "热播[影视]",
             "type": 3,
             "api": "./py/热播.py"
-        },
-        {
-            "key": "typdpy",
-            "name": "🧡天扬影视1🧡[影视]",
-            "type": 3,
-            "hide": 1,
-            "api": "./py/tyys.py"
         },
         {
             "key": "py秒播瓜子",
@@ -80,15 +73,8 @@
             "api": "./py/瓜子.py"
         },
         {
-            "key": "p旺旺",
-            "name": "🧡天扬影视3🧡[影视]",
-            "type": 3,
-            "hide": 1,
-            "api": "./py/天扬旺旺.py"
-        },
-        {
             "key": "p4k",
-            "name": "🧡天扬4k🧡[影视]",
+            "name": "4k[影视]",
             "type": 3,
             "api": "./py/4k.py"
         },
@@ -141,33 +127,6 @@
             "api": "./py/虎斑夸克.py"
         },
         {
-            "key": "ty音乐榜单",
-            "name": "🧡天扬推荐音乐榜单🧡",
-            "type": 3,
-            "api": "./py/ty音乐.py"
-        },
-        {
-            "key": "py_酷搜",
-            "name": "天扬音乐榜单[音乐]",
-            "type": 3,
-            "api": "./py/酷我榜单默认128k.py"
-        },
-        {
-            "key": "无盘",
-            "name": "天扬片单[片单]",
-            "type": 3,
-            "hide": 1,
-            "jar": "./jar/web.jar",
-            "api": "csp_cfty",
-            "ext": "https://sps.yy-gp.com/h1pdy/i.html"
-        },
-        {
-            "key": "py_爱听",
-            "name": "天扬爱听音乐[音乐]",
-            "type": 3,
-            "api": "./py/爱听音乐.py"
-        },
-        {
             "key": "下载",
             "name": "下载客户端[下载]",
             "type": 3,
@@ -193,7 +152,7 @@
         },
         {
             "key": "游戏天扬",
-            "name": "天扬游戏[游戏]",
+            "name": "天扬游戏网页版[游戏]",
             "type": 3,
             "jar": "./jar/web.jar",
             "api": "csp_cfty",
