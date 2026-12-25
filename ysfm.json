@@ -27,6 +27,21 @@
             "changeable": 0
         },
         {
+            "key": "ResMgr",
+            "name": "网页源[网页]",
+            "type": 3,
+            "api": "csp_ResMgr",
+            "searchable": 0,
+            "quickSearch": 0,
+            "filterable": 1,
+            "changeable": 0,
+            "timeout": 60,
+            "style": {
+                "type": "grid",
+                "ratio": 0.75
+            }
+        },
+        {
             "key": "酷歌单2",
             "name": "🎵酷我歌单[音乐]",
             "type": 3,
@@ -54,21 +69,6 @@
             }
         },
         {
-            "key": "ResMgr",
-            "name": "网页源[网页]",
-            "type": 3,
-            "api": "csp_ResMgr",
-            "searchable": 0,
-            "quickSearch": 0,
-            "filterable": 1,
-            "changeable": 0,
-            "timeout": 60,
-            "style": {
-                "type": "grid",
-                "ratio": 0.75
-            }
-        },
-        {
             "key": "呦呦DJ",
             "name": "呦呦DJ[音乐]",
             "type": 3,
@@ -80,7 +80,7 @@
         },
         {
             "key": "tscfty",
-            "name": "天扬独播",
+            "name": "天扬独播推送",
             "type": 3,
             "hide": 1,
             "api": "csp_TyPush",
