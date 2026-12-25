@@ -1,7 +1,7 @@
 {
     "spider": "./jar/vox.jar;md5;5892130832656ddd48a3627b3dd3eddf",
     "notice": "天扬在线",
-    "logo": "https://img1.tucang.cc/api/image/show/e1e010e963362a803772e929d601d9a4",
+    "logo": "https://cfty.kdns.fr/logo.png",
     "lives":[
         {
             "name": "📡虎牙",
