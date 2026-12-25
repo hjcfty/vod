@@ -457,17 +457,18 @@
             "changeable": 0
         },
         {
-            "key": "py_盘搜",
-            "name": "🖤盘搜🖤",
+            "key": "搜云盘1",
+            "name": "搜云盘影单",
             "type": 3,
-            "hide": 1,
-            "api": "./py/盘搜.py"
+            "jar": "./jar/web.jar",
+            "api": "csp_cfty",
+            "ext": "https://sps.yy-gp.com/hglt0/i.html"
         },
         {
-            "key": "py_夸克天扬",
-            "name": "🖤夸克无限🖤[搜索]",
+            "key": "py_搜云",
+            "name": "🖤搜云盘无限播🖤",
             "type": 3,
-            "api": "./py/天扬夸克无限.py"
+            "api": "./py/搜云盘.py"
         },
         {
             "key": "py_双无限",
