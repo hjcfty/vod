@@ -502,7 +502,7 @@
             }
         },
         {
-            "key": "webhome",
+            "key": "webmao",
             "name": "WebHome[导航]",
             "type": 3,
             "jar": "./jar/cfty.jar;md5;ee9196c6cc8cce3907f70c04eacf92de",
