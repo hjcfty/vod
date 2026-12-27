@@ -626,62 +626,6 @@
                     }
                 ]
             }
-        },
-        {
-            "key": "夸克推送",
-            "name": "👊夸克┃搜索",
-            "type": 4,
-            "hide": 1,
-            "api": "https://so.yinpai.xyz/api.php?type=quark"
-        },
-        {
-            "key": "百度推送",
-            "name": "✊百度┃搜索",
-            "type": 4,
-            "hide": 1,
-            "api": "https://so.yinpai.xyz/api.php?type=baidu"
-        },
-        {
-            "key": "UC推送",
-            "name": "☝️优熙┃搜索",
-            "type": 4,
-            "hide": 1,
-            "api": "https://so.yinpai.xyz/api.php?type=uc"
-        },
-        {
-            "key": "天翼推送",
-            "name": "✋天翼┃搜索",
-            "type": 4,
-            "hide": 1,
-            "api": "https://so.yinpai.xyz/api.php?type=tianyi"
-        },
-        {
-            "key": "123推送",
-            "name": "✌️123┃搜索",
-            "type": 4,
-            "hide": 1,
-            "api": "https://so.yinpai.xyz/api.php?type=123"
-        },
-        {
-            "key": "移动推送",
-            "name": "👍移动┃搜索",
-            "type": 4,
-            "hide": 1,
-            "api": "https://so.yinpai.xyz/api.php?type=mobile"
-        },
-        {
-            "key": "迅雷",
-            "name": "🤝迅雷┃搜索",
-            "type": 4,
-            "hide": 1,
-            "api": "https://so.yinpai.xyz/api.php?type=xunlei"
-        },
-        {
-            "key": "短裤",
-            "name": "🐥短剧┃搜索",
-            "type": 4,
-            "hide": 1,
-            "api": "https://so.yinpai.xyz/duanju.php?type=dquark"
         }
     ]
 }
